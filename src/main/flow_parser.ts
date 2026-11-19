@@ -415,11 +415,9 @@ export class FlowParser {
     const result: Transition[] = [];
 
     if (node.connector) {
-      for (
-        const connector of Array.isArray(node.connector)
-          ? node.connector
-          : [node.connector]
-      ) {
+      for (const connector of Array.isArray(node.connector)
+        ? node.connector
+        : [node.connector]) {
         result.push(this.createTransition(node, connector, false, undefined));
       }
     }
@@ -650,7 +648,7 @@ function isCollectionProcessor(
 ): node is flowTypes.FlowCollectionProcessor {
   return (
     (node as flowTypes.FlowCollectionProcessor).collectionProcessorType !==
-      undefined
+    undefined
   );
 }
 
@@ -689,7 +687,8 @@ function isRecordCreate(
 ): node is flowTypes.FlowRecordCreate {
   const recordCreate = node as flowTypes.FlowRecordCreate;
   // Check for required FlowRecordCreate properties
-  const hasInputAssignments = recordCreate.inputAssignments !== undefined &&
+  const hasInputAssignments =
+    recordCreate.inputAssignments !== undefined &&
     Array.isArray(recordCreate.inputAssignments);
   const hasObject = recordCreate.object !== undefined;
   // FlowRecordUpdate has filters, FlowRecordCreate does not

@@ -111,8 +111,7 @@ export class GithubClient {
       throw new Error(ERROR_MESSAGES.MISSING_PR_NUMBER);
     }
 
-    const endpoint =
-      `POST /repos/${this.context.repo.owner}/${this.context.repo.repo}/pulls/${pullRequestNumber}/comments`;
+    const endpoint = `POST /repos/${this.context.repo.owner}/${this.context.repo.repo}/pulls/${pullRequestNumber}/comments`;
     await this.octokit.request(endpoint, comment);
   }
 

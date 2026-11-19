@@ -198,11 +198,9 @@ function generateNode(
   diffIcon: DiffIcon = DiffIcon.NONE,
   diffStyleClass: string = "",
 ): string {
-  return `state "${diffIcon}**${type}**${icon} \\n ${
-    getLabel(
-      label,
-    )
-  }" as ${name}${skinColor}${diffStyleClass}`;
+  return `state "${diffIcon}**${type}**${icon} \\n ${getLabel(
+    label,
+  )}" as ${name}${skinColor}${diffStyleClass}`;
 }
 
 function getLabel(label: string) {

@@ -14,8 +14,8 @@
  * limitations under the License.
  */
 
-import { assertEquals, assertThrows } from "@std/assert";
-import { Configuration } from "../main/argument_processor.ts";
+import { test } from "node:test";
+import { assertEquals, assertThrows } from "./utilities/assert.ts";
 import { getTestConfig } from "./utilities/mock_config.ts";
 import {
   ERROR_MESSAGES,
@@ -30,27 +30,26 @@ const FLOW_FILE_PATH = "file2" + FLOW_FILE_EXTENSION;
  * Test helper type that exposes private methods for mocking purposes.
  * Uses Omit to remove private methods and re-adds them as public.
  */
-type TestableFlowFileChangeDetector =
-  & Omit<
-    FlowFileChangeDetector,
-    | "executeVersionCommand"
-    | "executeRevParseCommand"
-    | "executeDiffCommand"
-    | "executeGetFileContentCommand"
-  >
-  & {
-    executeVersionCommand: () => void;
-    executeRevParseCommand: () => void;
-    executeDiffCommand: () => Uint8Array;
-    executeGetFileContentCommand: (
-      filePath: string,
-      commitHash: string,
-    ) => Uint8Array;
-  };
+type TestableFlowFileChangeDetector = Omit<
+  FlowFileChangeDetector,
+  | "executeVersionCommand"
+  | "executeRevParseCommand"
+  | "executeDiffCommand"
+  | "executeGetFileContentCommand"
+> & {
+  executeVersionCommand: () => void;
+  executeRevParseCommand: () => void;
+  executeDiffCommand: () => Uint8Array;
+  executeGetFileContentCommand: (
+    filePath: string,
+    commitHash: string,
+  ) => Uint8Array;
+};
 
 function createDetector(): TestableFlowFileChangeDetector {
-  const detector =
-    new FlowFileChangeDetector() as unknown as TestableFlowFileChangeDetector;
+  const detector = new FlowFileChangeDetector(
+    getTestConfig(),
+  ) as unknown as TestableFlowFileChangeDetector;
   detector.executeVersionCommand = () => undefined;
   detector.executeRevParseCommand = () => undefined;
   detector.executeDiffCommand = () =>
@@ -62,10 +61,8 @@ function createDetector(): TestableFlowFileChangeDetector {
   return detector;
 }
 
-Configuration.getInstance = () => getTestConfig();
-
-Deno.test("FlowFileChangeDetector", async (t) => {
-  await t.step(
+test("FlowFileChangeDetector", async (t) => {
+  await t.test(
     "should get flow files when git is installed and in a repo",
     () => {
       const detector = createDetector();
@@ -75,7 +72,7 @@ Deno.test("FlowFileChangeDetector", async (t) => {
     },
   );
 
-  await t.step("should throw error if git is not installed", () => {
+  await t.test("should throw error if git is not installed", () => {
     const detector = createDetector();
     detector.executeVersionCommand = () => {
       throw new Error(ERROR_MESSAGES.gitIsNotInstalledError);
@@ -88,7 +85,7 @@ Deno.test("FlowFileChangeDetector", async (t) => {
     );
   });
 
-  await t.step("should throw error if not in a git repo", () => {
+  await t.test("should throw error if not in a git repo", () => {
     const detector = createDetector();
     detector.executeRevParseCommand = () => {
       throw new Error(ERROR_MESSAGES.notInGitRepoError);
@@ -101,7 +98,7 @@ Deno.test("FlowFileChangeDetector", async (t) => {
     );
   });
 
-  await t.step("should throw error if git diff fails", () => {
+  await t.test("should throw error if git diff fails", () => {
     const detector = createDetector();
     detector.executeDiffCommand = () => {
       throw new Error("Diff error");
@@ -114,21 +111,21 @@ Deno.test("FlowFileChangeDetector", async (t) => {
     );
   });
 
-  await t.step("should get file content from old version", () => {
+  await t.test("should get file content from old version", () => {
     const detector = createDetector();
     const fileContent = detector.getFileContent(FLOW_FILE_PATH, "old");
 
     assertEquals(fileContent, "file content");
   });
 
-  await t.step("should get file content from new version", () => {
+  await t.test("should get file content from new version", () => {
     const detector = createDetector();
     const fileContent = detector.getFileContent(FLOW_FILE_PATH, "new");
 
     assertEquals(fileContent, "file content");
   });
 
-  await t.step("should throw error if unable to get file content", () => {
+  await t.test("should throw error if unable to get file content", () => {
     const detector = createDetector();
     detector.executeGetFileContentCommand = () => {
       throw new Error("Get file content error");

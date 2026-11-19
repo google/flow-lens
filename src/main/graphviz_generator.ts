@@ -125,8 +125,8 @@ node [shape=box, style="filled, rounded"]`;
   }
 
   toUmlString(node: DiagramNode): string {
-    const graphvizSkinColor = GraphVizGenerator.SKIN_COLOR_MAP[node.color] ||
-      SkinColor.NONE;
+    const graphvizSkinColor =
+      GraphVizGenerator.SKIN_COLOR_MAP[node.color] || SkinColor.NONE;
     const graphvizIcon = GraphVizGenerator.ICON_MAP[node.icon] || Icon.NONE;
 
     return getNodeBody(
@@ -186,9 +186,8 @@ function getNodeBody(
   const formattedInnerNodeBody = innerNodeBody
     ? `${EOL}${innerNodeBody}${EOL}`
     : "";
-  const fontColor = skinColor === SkinColor.NONE
-    ? FontColor.BLACK
-    : FontColor.WHITE;
+  const fontColor =
+    skinColor === SkinColor.NONE ? FontColor.BLACK : FontColor.WHITE;
   const diffStyle = node.diffStatus
     ? DIFF_STATUS_TO_STYLE[node.diffStatus]
     : "";
@@ -212,11 +211,9 @@ function getInnerNodeBody(
 ) {
   const formattedLabel = getLabel([type, label].join(" "));
   return `  <TR>
-    <TD${
-    getColSpan(
+    <TD${getColSpan(
       parentNode,
-    )
-  } BORDER="1" COLOR="${color}" ALIGN="LEFT" CELLPADDING="6">
+    )} BORDER="1" COLOR="${color}" ALIGN="LEFT" CELLPADDING="6">
       <B>${formattedLabel}</B>
       ${content.map((content) => `<BR ALIGN="LEFT"/>${content}`).join("")}
     </TD>

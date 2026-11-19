@@ -18,6 +18,8 @@
  * @fileoverview Validates and reads an XML file.
  */
 
+import { readFileSync, statSync } from "node:fs";
+
 const XML_FILE_EXTENSION = ".xml";
 
 /**
@@ -38,12 +40,12 @@ export class XmlReader {
   getXmlFileBody(): string {
     this.validateFilePath();
     this.validateFileExtension();
-    return Deno.readTextFileSync(this.filePath);
+    return readFileSync(this.filePath, "utf8");
   }
 
   private validateFilePath() {
     try {
-      Deno.statSync(this.filePath);
+      statSync(this.filePath);
     } catch {
       throw new Error(ERROR_MESSAGES.invalidFilePath(this.filePath));
     }

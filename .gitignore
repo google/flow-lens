@@ -41,3 +41,10 @@ coverage/
 *.temp
 .cache/
 
+node_modules
+
+# Node / oclif
+node_modules/
+lib/
+oclif.manifest.json
+.test-build/

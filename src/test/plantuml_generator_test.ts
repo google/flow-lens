@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { assertEquals, assertStringIncludes } from "@std/assert";
+import { test } from "node:test";
+import { assertEquals, assertStringIncludes } from "./utilities/assert.ts";
 import * as flowTypes from "../main/flow_types.ts";
 import { PlantUmlGenerator } from "../main/plantuml_generator.ts";
 import {
@@ -24,12 +25,12 @@ import {
 } from "../main/uml_generator.ts";
 import { generateMockFlow } from "./utilities/mock_flow.ts";
 
-Deno.test("PlantUmlGenerator", async (t) => {
+test("PlantUmlGenerator", async (t) => {
   const mockedFlow = generateMockFlow();
   const systemUnderTest = new PlantUmlGenerator(mockedFlow);
   let result: string;
 
-  await t.step("should generate header", () => {
+  await t.test("should generate header", () => {
     const label = "foo";
     result = systemUnderTest.getHeader(label);
 
@@ -43,7 +44,7 @@ Deno.test("PlantUmlGenerator", async (t) => {
     assertStringIncludes(result, label);
   });
 
-  await t.step("should generate apex plugin call node", () => {
+  await t.test("should generate apex plugin call node", () => {
     const node: DiagramNode = {
       id: "myApexPluginCall",
       label: "myApexPluginCall",
@@ -58,7 +59,7 @@ Deno.test("PlantUmlGenerator", async (t) => {
     );
   });
 
-  await t.step("should generate assignment node", () => {
+  await t.test("should generate assignment node", () => {
     const node: DiagramNode = {
       id: "myAssignment",
       label: "myAssignment",
@@ -73,7 +74,7 @@ Deno.test("PlantUmlGenerator", async (t) => {
     );
   });
 
-  await t.step("should generate decision node", () => {
+  await t.test("should generate decision node", () => {
     const node: DiagramNode = {
       id: "myDecision",
       label: "myDecision",
@@ -88,7 +89,7 @@ Deno.test("PlantUmlGenerator", async (t) => {
     );
   });
 
-  await t.step("should generate orchestrated stage with inner nodes", () => {
+  await t.test("should generate orchestrated stage with inner nodes", () => {
     const node: DiagramNode = {
       id: "myOrchestratedStage",
       label: "myOrchestratedStage",
@@ -122,7 +123,7 @@ Deno.test("PlantUmlGenerator", async (t) => {
     );
   });
 
-  await t.step("should generate node with diff status", () => {
+  await t.test("should generate node with diff status", () => {
     const node: DiagramNode = {
       id: "myNode",
       label: "myNode",
@@ -138,7 +139,7 @@ Deno.test("PlantUmlGenerator", async (t) => {
     );
   });
 
-  await t.step("should generate transition", () => {
+  await t.test("should generate transition", () => {
     result = systemUnderTest.getTransition(mockedFlow.transitions![0]);
     assertEquals(result, "[*] --> myApexPluginCall");
   });

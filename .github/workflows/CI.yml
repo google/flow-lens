@@ -9,24 +9,20 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
-        with:
-          ref: ${{ github.ref }}
-          fetch-depth: 2
+      - uses: actions/checkout@v5
 
-      - name: Set up Deno
-        uses: denoland/setup-deno@v2
+      - uses: actions/setup-node@v5
         with:
-          deno-version: latest
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
 
       - name: Check formatting
-        run: |
-          deno fmt --check
+        run: npm run format:check
+
+      - name: Build
+        run: npm run build
 
       - name: Run Tests
-        run: |
-          deno test \
-            --allow-read \
-            --allow-write \
-            --allow-env \
-            --allow-run
+        run: npm test

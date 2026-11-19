@@ -14,12 +14,12 @@
  * limitations under the License.
  */
 
-import { assertEquals, assertExists } from "@std/assert";
-import { assertSpyCalls, spy } from "@std/testing/mock";
-import { join } from "@std/path";
-import { existsSync } from "@std/fs";
+import { test } from "node:test";
+import { existsSync, readFileSync, rmSync } from "node:fs";
+import { assertEquals, assertExists } from "./utilities/assert.ts";
+import { assertSpyCalls, spy } from "./utilities/assert.ts";
+import { join } from "node:path";
 import {
-  Configuration,
   DiagramTool,
   Mode,
   type RuntimeConfig,
@@ -80,27 +80,23 @@ function getRuntimeConfig(
   };
 }
 
-Deno.test("UmlWriter", async (t) => {
+test("UmlWriter", async (t) => {
   let writer: UmlWriter;
   let fileContent: string;
 
-  await t.step("should write UML diagrams to a file", async () => {
-    Configuration.getInstance = () => getRuntimeConfig();
-    writer = new UmlWriter(FILE_PATH_TO_FLOW_DIFFERENCE);
+  await t.test("should write UML diagrams to a file", async () => {
+    writer = new UmlWriter(FILE_PATH_TO_FLOW_DIFFERENCE, getRuntimeConfig());
 
-    writer.writeUmlDiagrams();
+    await writer.writeUmlDiagrams();
 
     assertExists(existsSync(expectedFilePath));
-    fileContent = Deno.readTextFileSync(expectedFilePath);
+    fileContent = readFileSync(expectedFilePath, "utf8");
     assertEquals(fileContent, JSON.stringify(EXPECTED_DEFAULT_FORMAT, null, 2));
 
-    await Deno.remove(expectedFilePath);
+    rmSync(expectedFilePath);
   });
 
-  await t.step("should write UML diagrams as GitHub comments", async () => {
-    Configuration.getInstance = () =>
-      getRuntimeConfig(DiagramTool.PLANTUML, Mode.GITHUB_ACTION);
-
+  await t.test("should write UML diagrams as GitHub comments", async () => {
     // Create a mock GithubClient with spy methods
     const mockGithubClient = {
       writeComment: spy((_comment: GithubComment) => Promise.resolve()),
@@ -128,90 +124,71 @@ Deno.test("UmlWriter", async (t) => {
       deleteReviewComment: spy((_commentId: number) => Promise.resolve()),
     };
 
-    // Set up environment variable for GITHUB_TOKEN
-    const originalEnvGet = Deno.env.get;
-    try {
-      // @ts-ignore: Mocking Deno.env.get for testing
-      Deno.env.get = (key: string): string | undefined =>
-        key === "GITHUB_TOKEN" ? "mock-token" : undefined;
+    writer = new UmlWriter(
+      FILE_PATH_TO_FLOW_DIFFERENCE,
+      getRuntimeConfig(DiagramTool.PLANTUML, Mode.GITHUB_ACTION),
+      mockGithubClient as unknown as GithubClient,
+    );
+    await writer.writeUmlDiagrams(); // Make this await the async operation
 
-      writer = new UmlWriter(
-        FILE_PATH_TO_FLOW_DIFFERENCE,
-        mockGithubClient as unknown as GithubClient,
-      );
-      await writer.writeUmlDiagrams(); // Make this await the async operation
+    // Verify that getAllCommentsForPullRequest was called
+    assertSpyCalls(mockGithubClient.getAllCommentsForPullRequest, 1);
 
-      // Verify that getAllCommentsForPullRequest was called
-      assertSpyCalls(mockGithubClient.getAllCommentsForPullRequest, 1);
+    // Verify that deleteReviewComment was called for the Flow Lens comment
+    assertSpyCalls(mockGithubClient.deleteReviewComment, 1);
+    assertEquals(mockGithubClient.deleteReviewComment.calls[0].args[0], 1);
 
-      // Verify that deleteReviewComment was called for the Flow Lens comment
-      assertSpyCalls(mockGithubClient.deleteReviewComment, 1);
-      assertEquals(mockGithubClient.deleteReviewComment.calls[0].args[0], 1);
+    // Verify that the methods were called the expected number of times
+    assertSpyCalls(
+      mockGithubClient.translateToComment,
+      FILE_PATH_TO_FLOW_DIFFERENCE.size,
+    );
+    assertSpyCalls(
+      mockGithubClient.writeComment,
+      FILE_PATH_TO_FLOW_DIFFERENCE.size,
+    );
 
-      // Verify that the methods were called the expected number of times
-      assertSpyCalls(
-        mockGithubClient.translateToComment,
-        FILE_PATH_TO_FLOW_DIFFERENCE.size,
-      );
-      assertSpyCalls(
-        mockGithubClient.writeComment,
-        FILE_PATH_TO_FLOW_DIFFERENCE.size,
-      );
+    // Verify the content of the calls
+    for (let i = 0; i < FILE_PATH_TO_FLOW_DIFFERENCE.size; i++) {
+      // Check that translateToComment was called with the right file path
+      const translateCall = mockGithubClient.translateToComment.calls[i];
+      const filePath = translateCall.args[1];
 
-      // Verify the content of the calls
-      for (let i = 0; i < FILE_PATH_TO_FLOW_DIFFERENCE.size; i++) {
-        // Check that translateToComment was called with the right file path
-        const translateCall = mockGithubClient.translateToComment.calls[i];
-        const filePath = translateCall.args[1];
+      // Check that writeComment was called with a comment that has the right path
+      const writeCall = mockGithubClient.writeComment.calls[i];
+      const comment = writeCall.args[0];
 
-        // Check that writeComment was called with a comment that has the right path
-        const writeCall = mockGithubClient.writeComment.calls[i];
-        const comment = writeCall.args[0];
-
-        assertEquals(comment.path, filePath);
-      }
-    } finally {
-      // Restore original env.get
-      Deno.env.get = originalEnvGet;
+      assertEquals(comment.path, filePath);
     }
   });
 
-  await t.step("should write UML diagrams as markdown files", async () => {
-    // Mock the Configuration.getInstance to return our test config
-    const originalGetInstance = Configuration.getInstance;
+  await t.test("should write UML diagrams as markdown files", async () => {
     const testConfig = getRuntimeConfig(DiagramTool.MERMAID, Mode.MARKDOWN);
 
-    Configuration.getInstance = () => testConfig;
+    writer = new UmlWriter(FILE_PATH_TO_FLOW_DIFFERENCE, testConfig);
 
-    try {
-      writer = new UmlWriter(FILE_PATH_TO_FLOW_DIFFERENCE);
+    await writer.writeUmlDiagrams();
 
-      writer.writeUmlDiagrams();
+    // Check that markdown files were created
+    const expectedFile1Path = join(TEST_UNDECLARED_OUTPUTS_DIR, "file1.md");
+    const expectedFile2Path = join(TEST_UNDECLARED_OUTPUTS_DIR, "file2.md");
 
-      // Check that markdown files were created
-      const expectedFile1Path = join(TEST_UNDECLARED_OUTPUTS_DIR, "file1.md");
-      const expectedFile2Path = join(TEST_UNDECLARED_OUTPUTS_DIR, "file2.md");
+    assertExists(existsSync(expectedFile1Path));
+    assertExists(existsSync(expectedFile2Path));
 
-      assertExists(existsSync(expectedFile1Path));
-      assertExists(existsSync(expectedFile2Path));
+    // Check the content of the first file (no old version)
+    fileContent = readFileSync(expectedFile1Path, "utf8");
+    assertEquals(fileContent, `\`\`\`mermaid${EOL}uml1${EOL}\`\`\`${EOL}`);
 
-      // Check the content of the first file (no old version)
-      fileContent = Deno.readTextFileSync(expectedFile1Path);
-      assertEquals(fileContent, `\`\`\`mermaid${EOL}uml1${EOL}\`\`\`${EOL}`);
+    // Check the content of the second file (with old version)
+    fileContent = readFileSync(expectedFile2Path, "utf8");
+    assertEquals(
+      fileContent,
+      `## Old Version${EOL}${EOL}\`\`\`mermaid${EOL}uml1${EOL}\`\`\`${EOL}${EOL}## New Version${EOL}${EOL}\`\`\`mermaid${EOL}uml2${EOL}\`\`\`${EOL}`,
+    );
 
-      // Check the content of the second file (with old version)
-      fileContent = Deno.readTextFileSync(expectedFile2Path);
-      assertEquals(
-        fileContent,
-        `## Old Version${EOL}${EOL}\`\`\`mermaid${EOL}uml1${EOL}\`\`\`${EOL}${EOL}## New Version${EOL}${EOL}\`\`\`mermaid${EOL}uml2${EOL}\`\`\`${EOL}`,
-      );
-
-      // Clean up
-      await Deno.remove(expectedFile1Path);
-      await Deno.remove(expectedFile2Path);
-    } finally {
-      // Restore original Configuration.getInstance
-      Configuration.getInstance = originalGetInstance;
-    }
+    // Clean up
+    rmSync(expectedFile1Path);
+    rmSync(expectedFile2Path);
   });
 });

@@ -14,10 +14,11 @@
  * limitations under the License.
  */
 
-import { assert, assertEquals, assertExists } from "@std/assert";
-import { join } from "@std/path";
+import { test } from "node:test";
+import { rmSync } from "node:fs";
+import { assert, assertEquals, assertExists } from "./utilities/assert.ts";
+import { join } from "node:path";
 import {
-  Configuration,
   DiagramTool,
   Mode,
   type RuntimeConfig,
@@ -35,27 +36,14 @@ const validConfiguration: RuntimeConfig = {
   mode: Mode.JSON,
 };
 
-Deno.test(
-  "Main Runner should not encounter any errors when executing",
-  async () => {
-    const originalGetInstance = Configuration.getInstance;
-    let getInstanceCallCount = 0;
+test("Main Runner should not encounter any errors when executing", async () => {
+  const runner = new Runner(validConfiguration);
+  await runner.execute();
 
-    Configuration.getInstance = () => {
-      getInstanceCallCount++;
-      return validConfiguration;
-    };
+  assertEquals(runner.flowFilePaths, [SAMPLE_FLOW_FILE_PATH]);
+  assertEquals(runner.filePathToFlowDifference.size, 1);
+  assert(runner.filePathToFlowDifference.has(SAMPLE_FLOW_FILE_PATH));
+  assertExists(runner.filePathToFlowDifference.get(SAMPLE_FLOW_FILE_PATH));
 
-    const runner = new Runner();
-    await runner.execute();
-
-    Configuration.getInstance = originalGetInstance;
-
-    assertEquals(runner.flowFilePaths, [SAMPLE_FLOW_FILE_PATH]);
-    assertEquals(runner.filePathToFlowDifference.size, 1);
-    assert(runner.filePathToFlowDifference.has(SAMPLE_FLOW_FILE_PATH));
-    assertExists(runner.filePathToFlowDifference.get(SAMPLE_FLOW_FILE_PATH));
-
-    await Deno.remove(join(TEST_UNDECLARED_OUTPUTS_DIR, "test.json"));
-  },
-);
+  rmSync(join(TEST_UNDECLARED_OUTPUTS_DIR, "test.json"));
+});

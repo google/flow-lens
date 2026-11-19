@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { assertEquals } from "@std/assert";
+import { test } from "node:test";
+import { assertEquals } from "./utilities/assert.ts";
 
 import { compareFlows } from "../main/flow_comparator.ts";
 import type { ParsedFlow } from "../main/flow_parser.ts";
@@ -47,8 +48,8 @@ function createParsedFlow(nodes: flowTypes.FlowNode[]): ParsedFlow {
   };
 }
 
-Deno.test("FlowComparator", async (t) => {
-  await t.step("should set the diff status of a deleted node", () => {
+test("FlowComparator", async (t) => {
+  await t.test("should set the diff status of a deleted node", () => {
     const oldFlow: ParsedFlow = createParsedFlow([NODE]);
     const newFlow: ParsedFlow = createParsedFlow([]);
 
@@ -59,7 +60,7 @@ Deno.test("FlowComparator", async (t) => {
     assertEquals(oldNode!.diffStatus, flowTypes.DiffStatus.DELETED);
   });
 
-  await t.step("should set the diff status of a modified node", () => {
+  await t.test("should set the diff status of a modified node", () => {
     const oldFlow: ParsedFlow = createParsedFlow([NODE]);
     const newFlow: ParsedFlow = createParsedFlow([NODE_MODIFIED]);
 
@@ -74,7 +75,7 @@ Deno.test("FlowComparator", async (t) => {
     assertEquals(newNode?.diffStatus, flowTypes.DiffStatus.MODIFIED);
   });
 
-  await t.step("should set the diff status of an added node", () => {
+  await t.test("should set the diff status of an added node", () => {
     const oldFlow: ParsedFlow = createParsedFlow([]);
     const newFlow: ParsedFlow = createParsedFlow([NODE]);
 

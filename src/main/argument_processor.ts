@@ -18,39 +18,9 @@
  * @fileoverview This module processes command line arguments and returns an
  * object containing the arguments.
  */
-import { existsSync } from "@std/fs";
-import { parseArgs } from "@std/cli";
+import { existsSync } from "node:fs";
 
 const VALID_OUTPUT_FILE_NAME_REGEX = new RegExp("^[a-zA-Z0-9_]+$");
-
-const flags = parseArgs(Deno.args, {
-  string: [
-    "diagramTool",
-    "filePath",
-    "gitRepo",
-    "gitDiffFromHash",
-    "gitDiffToHash",
-    "outputDirectory",
-    "outputFileName",
-    "mode",
-  ],
-  default: {
-    diagramTool: "graphviz",
-    filePath: null,
-    mode: "json",
-  },
-  alias: {
-    diagramTool: "d",
-    filePath: "f",
-    gitRepo: "r",
-    gitDiffFromHash: "from",
-    gitDiffToHash: "to",
-    outputDirectory: "o",
-    outputFileName: "n",
-    mode: "m",
-  },
-  collect: ["filePath"],
-});
 
 /**
  * The diagram tool that is used to generate the UML diagram.
@@ -75,11 +45,9 @@ export enum Mode {
  */
 export const ERROR_MESSAGES = {
   unsupportedDiagramTool: (diagramTool: string) =>
-    `Unsupported diagram tool: ${diagramTool}. Valid options are: ${
-      Object.values(
-        DiagramTool,
-      ).join(", ")
-    }`,
+    `Unsupported diagram tool: ${diagramTool}. Valid options are: ${Object.values(
+      DiagramTool,
+    ).join(", ")}`,
   filePathDoesNotExist: (filePath: string) =>
     `filePath does not exist: ${filePath}`,
   invalidOutputFileName: (outputFileName: string) =>
@@ -96,11 +64,9 @@ export const ERROR_MESSAGES = {
   outputDirectoryRequired: "outputDirectory is required for JSON mode",
 
   unsupportedMode: (mode: string) =>
-    `Unsupported mode: ${mode}. Valid options are: ${
-      Object.values(Mode).join(
-        ", ",
-      )
-    }`,
+    `Unsupported mode: ${mode}. Valid options are: ${Object.values(Mode).join(
+      ", ",
+    )}`,
   header: "The following errors were encountered:",
   githubActionRequiresMermaid:
     "GitHub Action mode requires diagramTool to be 'mermaid'",
@@ -127,32 +93,14 @@ export interface RuntimeConfig {
 }
 
 /**
- * Returns a singleton instance of the RuntimeConfig.
- */
-export class Configuration {
-  private static instance: RuntimeConfig | undefined;
-  private constructor() {}
-
-  static getInstance(): RuntimeConfig {
-    if (!Configuration.instance) {
-      Configuration.instance = new ArgumentProcessor().getConfig();
-    }
-    return Configuration.instance;
-  }
-}
-
-/**
  * Validates command line arguments and returns an RuntimeConfig object for
  * use throughout the flow to UML tool.
  * Throws an error if any of the arguments are invalid.
  */
 export class ArgumentProcessor {
-  readonly config: RuntimeConfig;
   readonly errorsEncountered: string[] = [];
 
-  constructor(commandLineArguments?: RuntimeConfig) {
-    this.config = commandLineArguments ?? (flags as unknown as RuntimeConfig);
-  }
+  constructor(readonly config: RuntimeConfig) {}
 
   getConfig(): RuntimeConfig {
     this.validateArguments();

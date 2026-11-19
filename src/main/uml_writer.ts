@@ -18,12 +18,10 @@
  * @fileoverview This file contains the UmlWriter class which is used to write
  * the generated UML diagrams to a file.
  */
-import { join } from "@std/path";
-import {
-  Configuration,
-  Mode,
-  type RuntimeConfig,
-} from "./argument_processor.ts";
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+import process from "node:process";
+import { Mode, type RuntimeConfig } from "./argument_processor.ts";
 import type { FlowDifference } from "./flow_to_uml_transformer.ts";
 import { GithubClient } from "./github_client.ts";
 import { EOL } from "./constants.ts";
@@ -43,8 +41,9 @@ const getGithubCommentSummary = (version: "old" | "new"): string => {
 export class UmlWriter {
   constructor(
     private readonly filePathToFlowDifference: Map<string, FlowDifference>,
+    private readonly config: RuntimeConfig,
     private readonly githubClient = new GithubClient(
-      Deno.env.get("GITHUB_TOKEN") || "",
+      process.env.GITHUB_TOKEN || "",
     ),
   ) {}
 
@@ -52,7 +51,7 @@ export class UmlWriter {
    * Writes the UML diagrams to a file.
    */
   async writeUmlDiagrams() {
-    const config = Configuration.getInstance();
+    const config = this.config;
 
     if (config.mode === Mode.JSON) {
       this.writeJsonFile(config);
@@ -71,19 +70,16 @@ export class UmlWriter {
     const formattedDifferences = getFormatter().format(
       this.filePathToFlowDifference,
     );
-    Deno.writeTextFileSync(
-      outputPath,
-      JSON.stringify(formattedDifferences, null, 2),
-    );
+    writeFileSync(outputPath, JSON.stringify(formattedDifferences, null, 2));
   }
 
   private async writeGithubComment() {
     try {
-      const existingComments = await this.githubClient
-        .getAllCommentsForPullRequest();
+      const existingComments =
+        await this.githubClient.getAllCommentsForPullRequest();
 
       const flowLensComments = existingComments.filter((comment) =>
-        comment.body.includes(HIDDEN_COMMENT_PREFIX)
+        comment.body.includes(HIDDEN_COMMENT_PREFIX),
       );
 
       for (const comment of flowLensComments) {
@@ -113,16 +109,13 @@ export class UmlWriter {
       const tripleBackticks = "```";
 
       if (flowDifference.old) {
-        markdownContent +=
-          `## Old Version${EOL}${EOL}${tripleBackticks}mermaid${EOL}${flowDifference.old}${EOL}${tripleBackticks}${EOL}${EOL}`;
-        markdownContent +=
-          `## New Version${EOL}${EOL}${tripleBackticks}mermaid${EOL}${flowDifference.new}${EOL}${tripleBackticks}${EOL}`;
+        markdownContent += `## Old Version${EOL}${EOL}${tripleBackticks}mermaid${EOL}${flowDifference.old}${EOL}${tripleBackticks}${EOL}${EOL}`;
+        markdownContent += `## New Version${EOL}${EOL}${tripleBackticks}mermaid${EOL}${flowDifference.new}${EOL}${tripleBackticks}${EOL}`;
       } else {
-        markdownContent +=
-          `${tripleBackticks}mermaid${EOL}${flowDifference.new}${EOL}${tripleBackticks}${EOL}`;
+        markdownContent += `${tripleBackticks}mermaid${EOL}${flowDifference.new}${EOL}${tripleBackticks}${EOL}`;
       }
 
-      Deno.writeTextFileSync(outputPath, markdownContent);
+      writeFileSync(outputPath, markdownContent);
     }
   }
 

@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { assertEquals, assertStringIncludes } from "@std/assert";
+import { test } from "node:test";
+import { assertEquals, assertStringIncludes } from "./utilities/assert.ts";
 import type { Transition } from "../main/flow_parser.ts";
 import * as flowTypes from "../main/flow_types.ts";
 import { MermaidGenerator } from "../main/mermaid_generator.ts";
@@ -25,12 +26,12 @@ import {
 } from "../main/uml_generator.ts";
 import { generateMockFlow } from "./utilities/mock_flow.ts";
 
-Deno.test("MermaidGenerator", async (t) => {
+test("MermaidGenerator", async (t) => {
   const mockedFlow = generateMockFlow();
   const systemUnderTest = new MermaidGenerator(mockedFlow);
   let result: string;
 
-  await t.step("should generate header", () => {
+  await t.test("should generate header", () => {
     const label = "Test Flow";
     result = systemUnderTest.getHeader(label);
 
@@ -42,7 +43,7 @@ Deno.test("MermaidGenerator", async (t) => {
     assertStringIncludes(result, `title: "${label}"`);
   });
 
-  await t.step("should generate apex plugin call node", () => {
+  await t.test("should generate apex plugin call node", () => {
     const node: DiagramNode = {
       id: "myApexPluginCall",
       label: "myApexPluginCall",
@@ -55,7 +56,7 @@ Deno.test("MermaidGenerator", async (t) => {
     assertStringIncludes(result, "as myApexPluginCall");
   });
 
-  await t.step("should generate assignment node", () => {
+  await t.test("should generate assignment node", () => {
     const node: DiagramNode = {
       id: "myAssignment",
       label: "myAssignment",
@@ -69,7 +70,7 @@ Deno.test("MermaidGenerator", async (t) => {
     assertStringIncludes(result, "class myAssignment orange");
   });
 
-  await t.step("should generate decision node", () => {
+  await t.test("should generate decision node", () => {
     const node: DiagramNode = {
       id: "myDecision",
       label: "myDecision",
@@ -102,7 +103,7 @@ Deno.test("MermaidGenerator", async (t) => {
     assertStringIncludes(result, "class myDecision orange");
   });
 
-  await t.step("should generate node with diff status", () => {
+  await t.test("should generate node with diff status", () => {
     const node: DiagramNode = {
       id: "myNode",
       label: "myNode",
@@ -119,7 +120,7 @@ Deno.test("MermaidGenerator", async (t) => {
     assertStringIncludes(result, "class myNode pink");
   });
 
-  await t.step("should sanitize labels with double quotes", () => {
+  await t.test("should sanitize labels with double quotes", () => {
     const node: DiagramNode = {
       id: "myNode",
       label: 'Node with "quotes"',
@@ -131,7 +132,7 @@ Deno.test("MermaidGenerator", async (t) => {
     assertStringIncludes(result, "Node with 'quotes'");
   });
 
-  await t.step("should generate normal transition", () => {
+  await t.test("should generate normal transition", () => {
     const transition: Transition = {
       from: "nodeA",
       to: "nodeB",
@@ -142,7 +143,7 @@ Deno.test("MermaidGenerator", async (t) => {
     assertEquals(result, "  nodeA --> nodeB :  Normal Path ");
   });
 
-  await t.step("should generate fault transition", () => {
+  await t.test("should generate fault transition", () => {
     const transition: Transition = {
       from: "nodeA",
       to: "nodeB",
@@ -153,7 +154,7 @@ Deno.test("MermaidGenerator", async (t) => {
     assertStringIncludes(result, "  nodeA --> nodeB : ❌ Error Path ❌");
   });
 
-  await t.step("should generate fault transition without label", () => {
+  await t.test("should generate fault transition without label", () => {
     const transition: Transition = {
       from: "nodeA",
       to: "nodeB",
@@ -163,7 +164,7 @@ Deno.test("MermaidGenerator", async (t) => {
     assertEquals(result, "  nodeA --> nodeB");
   });
 
-  await t.step("should generate complete UML diagram", () => {
+  await t.test("should generate complete UML diagram", () => {
     result = systemUnderTest.generateUml();
 
     assertStringIncludes(result, "stateDiagram-v2");

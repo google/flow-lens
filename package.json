@@ -1,0 +1,59 @@
+{
+  "name": "@mitchspano/flow-lens",
+  "version": "0.1.16",
+  "description": "Salesforce CLI plugin that renders Flow metadata as PlantUML, Graphviz, or Mermaid diagrams",
+  "license": "Apache-2.0",
+  "type": "module",
+  "files": [
+    "/lib",
+    "/oclif.manifest.json"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "build": "tsc -p .",
+    "test": "tsc -p tsconfig.test.json && node --test \".test-build/test/*_test.js\"",
+    "prepack": "npm run build && oclif manifest",
+    "postpack": "rm -f oclif.manifest.json",
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "dependencies": {
+    "@actions/github": "^6.0.1",
+    "@oclif/core": "^5",
+    "@octokit/core": "^6.1.6",
+    "@salesforce/sf-plugins-core": "^13.0.9",
+    "xml2js": "^0.6.2"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.3",
+    "@types/xml2js": "^0.4.14",
+    "oclif": "^4",
+    "prettier": "^3.10.1",
+    "typescript": "^5.9"
+  },
+  "oclif": {
+    "commands": "./lib/commands",
+    "bin": "sf",
+    "topicSeparator": " ",
+    "topics": {
+      "flow": {
+        "description": "Work with Salesforce Flows."
+      },
+      "flow:lens": {
+        "description": "Visualize Flows as diagrams."
+      }
+    }
+  },
+  "keywords": [
+    "sf-plugin",
+    "salesforce",
+    "flow",
+    "uml",
+    "mermaid",
+    "plantuml",
+    "graphviz"
+  ],
+  "repository": "github:google/flow-lens"
+}

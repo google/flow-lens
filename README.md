@@ -9,8 +9,9 @@ significantly easier. It supports generating diagrams using PlantUML, Graphviz,
 and Mermaid, and can even highlight changes between different versions of a flow
 by processing Git diffs.
 
-Flow Lens is available on JSR, the JavaScript Registry. You can find the package
-at [jsr.io/@goog/flow-lens](https://jsr.io/@goog/flow-lens).
+Flow Lens is a [Salesforce CLI](https://developer.salesforce.com/tools/salesforcecli)
+plugin, published on npm as
+[`@mitchspano/flow-lens`](https://www.npmjs.com/package/@mitchspano/flow-lens).
 
 This is not an officially supported Google product. This project is not eligible
 for the
@@ -25,52 +26,59 @@ for the
 - **GitHub Action integration:** Automatically posts flow diagrams as comments
   on pull requests.
 
-## Usage
-
-The tool is driven by command-line arguments. The following options are
-available:
-
-| Option              | Description                                                                                            | Type     | Default    | Required                            |
-| ------------------- | ------------------------------------------------------------------------------------------------------ | -------- | ---------- | ----------------------------------- |
-| `--mode`            | The output mode ('json', 'markdown', or 'github_action').                                              | string   | `json`     | No                                  |
-| `--diagramTool`     | The diagram tool to use ('plantuml', 'graphviz', or 'mermaid').                                        | string   | `graphviz` | No                                  |
-| `--filePath`        | Path(s) to the Salesforce Flow XML file(s). Specify multiple files using space separated values.       | string[] |            | No (Git diff or file path required) |
-| `--gitDiffFromHash` | The starting commit hash for the Git diff.                                                             | string   |            | No (Only with Git diff)             |
-| `--gitDiffToHash`   | The ending commit hash for the Git diff.                                                               | string   |            | No (Only with Git diff)             |
-| `--gitRepo`         | Path to the Git repository (required when using Git diff and the script isn't run from the repo root). | string   |            | No                                  |
-| `--outputDirectory` | The directory to save the output file.                                                                 | string   |            | Yes (Only in json mode)             |
-| `--outputFileName`  | The name of the output file (without extension).                                                       | string   |            | Yes (Only in json mode)             |
-
-**Example using file path (json mode):**
+## Installation
 
 ```shell
-deno run \
-  --allow-read \
-  --allow-write \
-  jsr:@goog/flow-lens \
-  --mode="json" \
-  --diagramTool="graphviz" \
-  --filePath="/some/path/force-app/main/default/flows/ArticleSubmissionStatus.flow-meta.xml" \
-  --filePath="/some/path/force-app/main/default/flows/LeadConversionScreen.flow-meta.xml" \
-  --filePath="/some/path/force-app/main/default/flows/OpportunityClosure.flow-meta.xml" \
-  --outputDirectory="." \
-  --outputFileName="test"
+sf plugins install @mitchspano/flow-lens
+```
+
+The plugin is not signed, so `sf` asks you to confirm the install. To skip the
+prompt (for example in CI), pipe in the answer (`echo y | sf plugins install
+@mitchspano/flow-lens`) or add `@mitchspano/flow-lens` to
+[`unsignedPluginAllowList.json`](https://developer.salesforce.com/docs/atlas.en-us.sfdx_setup.meta/sfdx_setup/sfdx_setup_allowlist.htm).
+
+## Usage
+
+```shell
+sf flow lens generate [flags]
+```
+
+| Flag                 | Description                                                            | Default    |
+| -------------------- | ---------------------------------------------------------------------- | ---------- |
+| `-m, --mode`         | Output mode: `json`, `markdown`, or `github_action`.                   | `json`     |
+| `-d, --diagram-tool` | Diagram tool: `plantuml`, `graphviz`, or `mermaid`.                    | `graphviz` |
+| `-f, --file`         | Path to a Flow file. Repeat the flag for multiple files.               |            |
+| `--from`             | Starting git commit for a diff. Requires `--to`.                       |            |
+| `--to`               | Ending git commit for a diff. Requires `--from`.                       |            |
+| `-r, --git-repo`     | Path to the git repository, if not the current directory.              |            |
+| `-o, --output-dir`   | Directory to write output to. Required in `json` and `markdown` modes. |            |
+| `-n, --output-file`  | Output file name without extension. Required in `json` mode.           |            |
+| `--json`             | Also print the generated diagrams to stdout as JSON.                   |            |
+
+Pass either `--file` or `--from`/`--to`, not both.
+
+**Example using file paths (json mode):**
+
+```shell
+sf flow lens generate \
+  --diagram-tool graphviz \
+  --file force-app/main/default/flows/ArticleSubmissionStatus.flow-meta.xml \
+  --file force-app/main/default/flows/LeadConversionScreen.flow-meta.xml \
+  --file force-app/main/default/flows/OpportunityClosure.flow-meta.xml \
+  --output-dir . \
+  --output-file test
 ```
 
 **Example using Git diff (json mode):**
 
 ```shell
-deno run \
-  --allow-read \
-  --allow-write \
-  jsr:@goog/flow-lens \
-  --mode="json" \
-  --diagramTool="graphviz" \
-  --gitDiffFromHash="HEAD~1" \
-  --gitDiffToHash="HEAD" \
-  --gitRepo="/some/path/" \
-  --outputDirectory="." \
-  --outputFileName="test"
+sf flow lens generate \
+  --diagram-tool graphviz \
+  --from HEAD~1 \
+  --to HEAD \
+  --git-repo /some/path/ \
+  --output-dir . \
+  --output-file test
 ```
 
 ## Output
@@ -84,7 +92,7 @@ Flow Lens supports three output modes:
    wrapped in code blocks.
 3. **github_action mode:** Automatically posts comments with flow diagrams on
    pull requests when used in a GitHub Actions workflow. When using this mode,
-   you must specify `mermaid` as the diagram tool.
+   you must pass `--diagram-tool mermaid`.
 
 ### JSON Mode (default)
 
@@ -120,7 +128,7 @@ the flow's API name and contains the UML diagram wrapped in Mermaid code blocks.
 **File Structure:**
 
 ```
-outputDirectory/
+<output-dir>/
 ├── FlowName1.md
 ├── FlowName2.md
 └── FlowName3.md
@@ -136,8 +144,7 @@ outputDirectory/
 - Each diagram is wrapped in triple backticks with the `mermaid` language
   identifier
 
-**Note:** Markdown mode only works with the `mermaid` diagram tool and requires
-an `outputDirectory` to be specified.
+**Note:** Markdown mode only works with the `mermaid` diagram tool and requires `--output-dir` to be specified.
 
 ### GitHub Action Mode
 
@@ -167,29 +174,26 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v5
         with:
-          ref: ${{ github.ref }}
           fetch-depth: 2
 
-      - name: Set up Deno
-        uses: denoland/setup-deno@v2
+      - uses: actions/setup-node@v5
         with:
-          deno-version: latest
+          node-version: 22
+
+      - name: Install Salesforce CLI and Flow Lens
+        run: |
+          npm install --global @salesforce/cli
+          echo y | sf plugins install @mitchspano/flow-lens
 
       - name: Generate flow diagrams
         run: |
-          deno run \
-            --allow-read \
-            --allow-write \
-            --allow-env \
-            --allow-net \
-            --allow-run \
-            jsr:@goog/flow-lens \
-            --mode="github_action" \
-            --diagramTool="mermaid" \
-            --gitDiffFromHash="HEAD^1" \
-            --gitDiffToHash="HEAD"
+          sf flow lens generate \
+            --mode github_action \
+            --diagram-tool mermaid \
+            --from HEAD^1 \
+            --to HEAD
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 ```
@@ -201,6 +205,19 @@ jobs:
 - Posts a comment with both old and new versions (if applicable)
 - Updates existing comments when the PR is modified
 - Requires no manual file management or output directory setup
+
+## Development
+
+```shell
+npm install
+npm run build          # compile src/ to lib/
+npm test               # type-check and run the test suite
+sf plugins link .      # run your local build as `sf flow lens generate`
+sf plugins unlink @mitchspano/flow-lens
+```
+
+`sf` runs the compiled `lib/` output of a linked plugin, so re-run
+`npm run build` after each change.
 
 ## Example
 
@@ -342,19 +359,13 @@ jobs:
 ```
 
 ```sh
-deno run \
-  --allow-read \
-  --allow-write \
-  --allow-run \
-  --allow-env \
-  jsr:@goog/flow-lens \
-  --mode="markdown" \
-  --diagramTool="mermaid" \
-  --gitRepo="/path/to/salesforce_project/" \
-  --gitDiffFromHash="HEAD~1" \
-  --gitDiffToHash="HEAD" \
-  --outputDirectory="." \
-  --outputFileName="test"
+sf flow lens generate \
+  --mode markdown \
+  --diagram-tool mermaid \
+  --git-repo /path/to/salesforce_project/ \
+  --from HEAD~1 \
+  --to HEAD \
+  --output-dir .
 ```
 
 # `./Demo.md`

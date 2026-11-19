@@ -18,7 +18,7 @@
  * @fileoverview An injection point for the flow to UML tool.
  */
 
-import { Configuration } from "./argument_processor.ts";
+import type { RuntimeConfig } from "./argument_processor.ts";
 import { FlowFileChangeDetector } from "./flow_file_change_detector.ts";
 import {
   type FlowDifference,
@@ -31,44 +31,46 @@ import { UmlWriter } from "./uml_writer.ts";
  * The main class for the flow to UML tool.
  */
 export class Runner {
-  changeDetector: FlowFileChangeDetector = new FlowFileChangeDetector();
+  changeDetector: FlowFileChangeDetector;
   flowFilePaths: string[] = [];
   filePathToFlowDifference: Map<string, FlowDifference> = new Map<
     string,
     FlowDifference
   >();
 
+  constructor(private readonly config: RuntimeConfig) {
+    this.changeDetector = new FlowFileChangeDetector(config);
+  }
+
   async execute() {
-    console.log(`Flow to UML is now running...`);
+    console.error(`Flow to UML is now running...`);
     this.flowFilePaths = this.getFlowFilePaths();
     await this.generateUml();
-    this.writeDiagrams();
+    await this.writeDiagrams();
   }
   private async generateUml() {
-    const generatorContext = new UmlGeneratorContext(
-      Configuration.getInstance().diagramTool,
-    );
+    const generatorContext = new UmlGeneratorContext(this.config.diagramTool);
     const transformer = new FlowToUmlTransformer(
       this.flowFilePaths,
       generatorContext,
       this.changeDetector,
+      this.config,
     );
     this.filePathToFlowDifference = await transformer.transformToUmlDiagrams();
   }
 
-  private writeDiagrams() {
-    new UmlWriter(this.filePathToFlowDifference).writeUmlDiagrams();
+  private async writeDiagrams() {
+    await new UmlWriter(
+      this.filePathToFlowDifference,
+      this.config,
+    ).writeUmlDiagrams();
   }
 
   private getFlowFilePaths(): string[] {
-    const configuredFilePath = Configuration.getInstance().filePath;
+    const configuredFilePath = this.config.filePath;
     if (configuredFilePath) {
       return configuredFilePath;
     }
     return this.changeDetector.getFlowFiles();
   }
-}
-
-if (import.meta.main) {
-  new Runner().execute();
 }

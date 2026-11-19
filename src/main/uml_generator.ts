@@ -213,11 +213,9 @@ export abstract class UmlGenerator {
       entryCriteria.push(`Filter Logic: ${start.filterLogic}`);
       start.filters.forEach((filter, index) => {
         entryCriteria.push(
-          `${index + 1}. ${filter.field} ${filter.operator} ${
-            toString(
-              filter.value,
-            )
-          }`,
+          `${index + 1}. ${filter.field} ${filter.operator} ${toString(
+            filter.value,
+          )}`,
         );
       });
     }
@@ -314,9 +312,10 @@ export abstract class UmlGenerator {
 
     const assignments: string[] = [];
     for (const item of node.assignmentItems) {
-      const operator = item.operator === flowTypes.FlowAssignmentOperator.ASSIGN
-        ? "="
-        : item.operator;
+      const operator =
+        item.operator === flowTypes.FlowAssignmentOperator.ASSIGN
+          ? "="
+          : item.operator;
       assignments.push(
         `${item.assignToReference} ${operator} ${toString(item.value)}`,
       );
@@ -366,9 +365,9 @@ export abstract class UmlGenerator {
       let conditionCounter = 1;
       const conditions = rule.conditions.map(
         (condition) =>
-          `${conditionCounter++}. ${condition.leftValueReference} ${condition.operator} ${
-            toString(condition.rightValue)
-          }`,
+          `${conditionCounter++}. ${condition.leftValueReference} ${condition.operator} ${toString(
+            condition.rightValue,
+          )}`,
       );
       if (conditions.length > 1) {
         const logicLabel = `Logic: ${rule.conditionLogic}`;
@@ -499,11 +498,9 @@ export abstract class UmlGenerator {
       `Filter Logic: ${node.filterLogic ? node.filterLogic : "None"}`,
     ];
     const filters = node.filters?.map((filter, index) => {
-      return `${index + 1}. ${filter.field} ${filter.operator} ${
-        toString(
-          filter.value,
-        )
-      }`;
+      return `${index + 1}. ${filter.field} ${filter.operator} ${toString(
+        filter.value,
+      )}`;
     });
     if (filters) {
       result.push(...filters);
@@ -553,11 +550,9 @@ export abstract class UmlGenerator {
       innerNodeContent.push("Filter Criteria:");
       node.filters.forEach((filter, index) => {
         innerNodeContent.push(
-          `${index + 1}. ${filter.field} ${filter.operator} ${
-            toString(
-              filter.value,
-            )
-          }`,
+          `${index + 1}. ${filter.field} ${filter.operator} ${toString(
+            filter.value,
+          )}`,
         );
       });
     }
@@ -722,13 +717,13 @@ function toString(element: flowTypes.FlowElementReferenceOrValue | undefined) {
   ) {
     return (
       element.stringValue ??
-        element.sobjectValue ??
-        element.apexValue ??
-        element.elementReference ??
-        element.formulaExpression ??
-        element.setupReference ??
-        element.transformValueReference ??
-        element.formulaDataType
+      element.sobjectValue ??
+      element.apexValue ??
+      element.elementReference ??
+      element.formulaExpression ??
+      element.setupReference ??
+      element.transformValueReference ??
+      element.formulaDataType
     );
   }
   if (element.dateTimeValue) {

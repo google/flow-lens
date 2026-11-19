@@ -19,8 +19,8 @@
  * flow file into a UML diagram.
  */
 
-import { join } from "@std/path";
-import { Configuration } from "./argument_processor.ts";
+import { join } from "node:path";
+import type { RuntimeConfig } from "./argument_processor.ts";
 import { compareFlows } from "./flow_comparator.ts";
 import type { FlowFileChangeDetector } from "./flow_file_change_detector.ts";
 import { FlowParser, type ParsedFlow } from "./flow_parser.ts";
@@ -60,6 +60,7 @@ export class FlowToUmlTransformer {
     private readonly filePaths: string[],
     private readonly generatorContext: UmlGeneratorContext,
     private readonly changeDetector: FlowFileChangeDetector,
+    private readonly config: RuntimeConfig,
   ) {}
 
   async transformToUmlDiagrams(): Promise<Map<string, FlowDifference>> {
@@ -106,16 +107,11 @@ export class FlowToUmlTransformer {
 
   private generatePipeline(): Array<Filter<unknown>> {
     return [
-      new Reader(this.changeDetector),
+      new Reader(this.changeDetector, this.config),
       new Parser(),
       new DiagramGenerator(this.generatorContext),
     ];
   }
-}
-
-function getFullFilePath(filePath: string): string {
-  const gitRepo = Configuration.getInstance().gitRepo;
-  return gitRepo ? join(gitRepo, filePath) : filePath;
 }
 
 interface Filter<T> {
@@ -123,15 +119,18 @@ interface Filter<T> {
 }
 
 class Reader implements Filter<FlowDifference> {
-  constructor(private readonly changeDetector: FlowFileChangeDetector) {}
+  constructor(
+    private readonly changeDetector: FlowFileChangeDetector,
+    private readonly config: RuntimeConfig,
+  ) {}
 
   process(input: string): FlowDifference {
-    if (Configuration.getInstance().gitDiffFromHash) {
+    if (this.config.gitDiffFromHash) {
       let old: string | undefined = undefined;
       try {
         old = this.changeDetector.getFileContent(input, "old");
       } catch (_error: unknown) {
-        console.log(ERROR_MESSAGES.previousFlowNotFound(input));
+        console.error(ERROR_MESSAGES.previousFlowNotFound(input));
       }
       return {
         old,
@@ -140,7 +139,9 @@ class Reader implements Filter<FlowDifference> {
     }
     return {
       old: undefined,
-      new: new XmlReader(getFullFilePath(input)).getXmlFileBody(),
+      new: new XmlReader(
+        this.config.gitRepo ? join(this.config.gitRepo, input) : input,
+      ).getXmlFileBody(),
     };
   }
 }

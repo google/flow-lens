@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { assertEquals } from "@std/assert";
+import { test } from "node:test";
+import { assertEquals } from "./utilities/assert.ts";
 import type { ParsedFlow, Transition } from "../main/flow_parser.ts";
 import * as flowTypes from "../main/flow_types.ts";
 import { type DiagramNode, UmlGenerator } from "../main/uml_generator.ts";
@@ -104,8 +105,8 @@ class ConcreteUmlGenerator extends UmlGenerator {
 const mockParsedFlow = generateMockFlow();
 const systemUnderTest = new ConcreteUmlGenerator(mockParsedFlow);
 
-Deno.test("UmlGenerator", async (t) => {
-  await t.step("should generate UML with all flow elements", () => {
+test("UmlGenerator", async (t) => {
+  await t.test("should generate UML with all flow elements", () => {
     const uml = systemUnderTest.generateUml();
 
     const expectedUml = [
@@ -149,7 +150,7 @@ Deno.test("UmlGenerator", async (t) => {
     assertEquals(uml, expectedUml);
   });
 
-  await t.step("should handle empty flow elements", () => {
+  await t.test("should handle empty flow elements", () => {
     mockParsedFlow.screens = [];
 
     const uml = systemUnderTest.generateUml();
@@ -160,7 +161,7 @@ Deno.test("UmlGenerator", async (t) => {
     );
   });
 
-  await t.step("should handle undefined flow elements", () => {
+  await t.test("should handle undefined flow elements", () => {
     mockParsedFlow.screens = undefined;
 
     const uml = systemUnderTest.generateUml();
@@ -171,21 +172,21 @@ Deno.test("UmlGenerator", async (t) => {
     );
   });
 
-  await t.step("should handle empty transitions", () => {
+  await t.test("should handle empty transitions", () => {
     mockParsedFlow.transitions = [];
     const uml = systemUnderTest.generateUml();
 
     assertEquals(uml.includes(TRANSITION_ARROW), false);
   });
 
-  await t.step("should handle undefined transitions", () => {
+  await t.test("should handle undefined transitions", () => {
     mockParsedFlow.transitions = undefined;
     const uml = systemUnderTest.generateUml();
 
     assertEquals(uml.includes(TRANSITION_ARROW), false);
   });
 
-  await t.step(
+  await t.test(
     "should generate proper inner node content for FlowRecordLookup",
     () => {
       // Setup test data
@@ -236,7 +237,7 @@ Deno.test("UmlGenerator", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should handle FlowRecordLookup with minimal configuration",
     () => {
       const minimalLookupNode: flowTypes.FlowRecordLookup = {
@@ -272,7 +273,7 @@ Deno.test("UmlGenerator", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should generate proper inner node content for FlowRecordUpdate",
     () => {
       // Setup test data
@@ -334,7 +335,7 @@ Deno.test("UmlGenerator", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should handle FlowRecordUpdate with minimal configuration",
     () => {
       const minimalUpdateNode: flowTypes.FlowRecordUpdate = {
@@ -365,7 +366,7 @@ Deno.test("UmlGenerator", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should generate proper inner node content for FlowCustomError",
     () => {
       // Setup test data
@@ -417,7 +418,7 @@ Deno.test("UmlGenerator", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should generate proper inner node content for FlowAssignment",
     () => {
       // Setup test data
@@ -477,7 +478,7 @@ Deno.test("UmlGenerator", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should generate AutoLaunchedFlow start node with process type",
     () => {
       // Setup test data for AutoLaunchedFlow
@@ -510,7 +511,7 @@ Deno.test("UmlGenerator", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should generate record-triggered flow start node with filters",
     () => {
       // Setup test data for record-triggered flow
@@ -568,7 +569,7 @@ Deno.test("UmlGenerator", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should generate scheduled flow start node with schedule information",
     () => {
       // Setup test data for scheduled flow
@@ -628,7 +629,7 @@ Deno.test("UmlGenerator", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should generate platform event triggered flow start node",
     () => {
       // Setup test data for platform event flow
@@ -667,7 +668,7 @@ Deno.test("UmlGenerator", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should generate flow start node with capabilities and form",
     () => {
       // Setup test data for capability-based flow
@@ -736,7 +737,7 @@ Deno.test("UmlGenerator", async (t) => {
     },
   );
 
-  await t.step("should handle minimal start node configuration", () => {
+  await t.test("should handle minimal start node configuration", () => {
     // Create a minimal mock flow with just the start node
     const minimalMockFlow: ParsedFlow = {
       label: "Minimal Test",
@@ -787,7 +788,7 @@ Deno.test("UmlGenerator", async (t) => {
     });
   });
 
-  await t.step("should handle start node with record change criteria", () => {
+  await t.test("should handle start node with record change criteria", () => {
     // Create a record change mock flow with just the start node
     const recordChangeMockFlow: ParsedFlow = {
       label: "Record Change Test",
@@ -848,7 +849,7 @@ Deno.test("UmlGenerator", async (t) => {
     });
   });
 
-  await t.step("should handle empty start node gracefully", () => {
+  await t.test("should handle empty start node gracefully", () => {
     // Create an empty mock flow with no start node
     const emptyMockFlow: ParsedFlow = {
       label: "Empty Test",

@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { assertEquals, assertStringIncludes } from "@std/assert";
+import { test } from "node:test";
+import { assertEquals, assertStringIncludes } from "./utilities/assert.ts";
 import * as flowTypes from "../main/flow_types.ts";
 import {
   FontColor,
@@ -77,12 +78,12 @@ function generateInnerNodeCells(cells: string[]) {
   return cells.join(EOL);
 }
 
-Deno.test("GraphVizGenerator", async (t) => {
+test("GraphVizGenerator", async (t) => {
   const mockedFlow = generateMockFlow();
   const systemUnderTest = new GraphVizGenerator(mockedFlow);
   let result: string;
 
-  await t.step("should generate header", () => {
+  await t.test("should generate header", () => {
     const label = "foo";
     result = systemUnderTest.getHeader(label);
 
@@ -93,7 +94,7 @@ Deno.test("GraphVizGenerator", async (t) => {
     assertStringIncludes(result, 'node [shape=box, style="filled, rounded"]');
   });
 
-  await t.step("should generate apex plugin call node", () => {
+  await t.test("should generate apex plugin call node", () => {
     const node: DiagramNode = {
       id: "myApexPluginCall",
       label: "myApexPluginCall",
@@ -114,7 +115,7 @@ Deno.test("GraphVizGenerator", async (t) => {
     );
   });
 
-  await t.step("should generate assignment node", () => {
+  await t.test("should generate assignment node", () => {
     const node: DiagramNode = {
       id: "myAssignment",
       label: "myAssignment",
@@ -135,7 +136,7 @@ Deno.test("GraphVizGenerator", async (t) => {
     );
   });
 
-  await t.step("should generate decision node with inner nodes", () => {
+  await t.test("should generate decision node with inner nodes", () => {
     const node: DiagramNode = {
       id: "myDecision",
       label: "myDecision",
@@ -167,7 +168,7 @@ Deno.test("GraphVizGenerator", async (t) => {
     );
   });
 
-  await t.step("should generate orchestrated stage with inner nodes", () => {
+  await t.test("should generate orchestrated stage with inner nodes", () => {
     const node: DiagramNode = {
       id: "myOrchestratedStage",
       label: "myOrchestratedStage",
@@ -206,7 +207,7 @@ Deno.test("GraphVizGenerator", async (t) => {
     );
   });
 
-  await t.step("should generate node with added diff status", () => {
+  await t.test("should generate node with added diff status", () => {
     const node: DiagramNode = {
       id: "myNode",
       label: "myNode",
@@ -219,7 +220,7 @@ Deno.test("GraphVizGenerator", async (t) => {
     assertStringIncludes(result, 'FONT COLOR="green"><B>+</B>');
   });
 
-  await t.step("should generate node with deleted diff status", () => {
+  await t.test("should generate node with deleted diff status", () => {
     const node: DiagramNode = {
       id: "myNode",
       label: "myNode",
@@ -232,7 +233,7 @@ Deno.test("GraphVizGenerator", async (t) => {
     assertStringIncludes(result, 'FONT COLOR="red"><B>-</B>');
   });
 
-  await t.step("should generate node with modified diff status", () => {
+  await t.test("should generate node with modified diff status", () => {
     const node: DiagramNode = {
       id: "myNode",
       label: "myNode",
@@ -245,7 +246,7 @@ Deno.test("GraphVizGenerator", async (t) => {
     assertStringIncludes(result, 'FONT COLOR="#DD7A00"><B>Δ</B>');
   });
 
-  await t.step("should generate transition", () => {
+  await t.test("should generate transition", () => {
     result = systemUnderTest.getTransition(mockedFlow.transitions![0]);
     assertEquals(
       result,

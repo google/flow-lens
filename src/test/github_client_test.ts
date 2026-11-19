@@ -14,8 +14,9 @@
  * limitations under the License.
  */
 
+import { test } from "node:test";
 import { GithubClient, type GithubComment } from "../main/github_client.ts";
-import { assertEquals, assertRejects } from "@std/assert";
+import { assertEquals, assertRejects } from "./utilities/assert.ts";
 import { ERROR_MESSAGES } from "../main/github_client.ts";
 
 type TestableGithubClient = Omit<GithubClient, "octokit"> & {
@@ -34,8 +35,7 @@ class MockOctokit {
       return {
         data: [
           {
-            url:
-              "https://api.github.com/repos/mock-owner/mock-repo/pulls/comments/1",
+            url: "https://api.github.com/repos/mock-owner/mock-repo/pulls/comments/1",
             pull_request_review_id: 42,
             id: 1,
             node_id: "mock-node-id",
@@ -66,16 +66,13 @@ class MockOctokit {
             author_association: "CONTRIBUTOR",
             _links: {
               self: {
-                href:
-                  "https://api.github.com/repos/mock-owner/mock-repo/pulls/comments/1",
+                href: "https://api.github.com/repos/mock-owner/mock-repo/pulls/comments/1",
               },
               html: {
-                href:
-                  "https://github.com/mock-owner/mock-repo/pull/42#discussion-1",
+                href: "https://github.com/mock-owner/mock-repo/pull/42#discussion-1",
               },
               pull_request: {
-                href:
-                  "https://api.github.com/repos/mock-owner/mock-repo/pulls/42",
+                href: "https://api.github.com/repos/mock-owner/mock-repo/pulls/42",
               },
             },
           },
@@ -147,10 +144,10 @@ const invalidContext = {
   },
 };
 
-Deno.test("GithubClient", async (t) => {
+test("GithubClient", async (t) => {
   // Write Comment Tests
-  await t.step("writeComment", async (t) => {
-    await t.step("should call Octokit with correct parameters", async () => {
+  await t.test("writeComment", async (t) => {
+    await t.test("should call Octokit with correct parameters", async () => {
       const mockOctokit = new MockOctokit();
       const githubClient = asTestable(
         new GithubClient("fake-token", mockContext),
@@ -175,7 +172,7 @@ Deno.test("GithubClient", async (t) => {
       assertEquals(errorCaught, false);
     });
 
-    await t.step("should throw an error if not in a PR context", async () => {
+    await t.test("should throw an error if not in a PR context", async () => {
       const mockOctokit = new MockOctokit();
       const githubClient = asTestable(
         new GithubClient("fake-token", invalidContext),
@@ -198,8 +195,8 @@ Deno.test("GithubClient", async (t) => {
   });
 
   // Translate Comment Tests
-  await t.step("translateToComment", async (t) => {
-    await t.step("should create a properly formatted comment", () => {
+  await t.test("translateToComment", async (t) => {
+    await t.test("should create a properly formatted comment", () => {
       const githubClient = new GithubClient("fake-token", mockContext);
       const body = "Test comment body";
       const filePath = "src/test/file.ts";
@@ -216,8 +213,8 @@ Deno.test("GithubClient", async (t) => {
   });
 
   // Get All Comments Tests
-  await t.step("getAllCommentsForPullRequest", async (t) => {
-    await t.step(
+  await t.test("getAllCommentsForPullRequest", async (t) => {
+    await t.test(
       "should return review comments when in PR context",
       async () => {
         const mockOctokit = new MockOctokit();
@@ -236,7 +233,7 @@ Deno.test("GithubClient", async (t) => {
       },
     );
 
-    await t.step("should throw error when not in PR context", async () => {
+    await t.test("should throw error when not in PR context", async () => {
       const mockOctokit = new MockOctokit();
       const githubClient = asTestable(
         new GithubClient("fake-token", invalidContext),
@@ -250,7 +247,7 @@ Deno.test("GithubClient", async (t) => {
       );
     });
 
-    await t.step("should handle API errors", async () => {
+    await t.test("should handle API errors", async () => {
       const mockOctokit = new MockOctokit();
       const githubClient = asTestable(
         new GithubClient("fake-token", mockContext),
@@ -271,8 +268,8 @@ Deno.test("GithubClient", async (t) => {
   });
 
   // Delete Review Comment Tests
-  await t.step("deleteReviewComment", async (t) => {
-    await t.step("should successfully delete a review comment", async () => {
+  await t.test("deleteReviewComment", async (t) => {
+    await t.test("should successfully delete a review comment", async () => {
       const mockOctokit = new MockOctokit();
       const githubClient = asTestable(
         new GithubClient("fake-token", mockContext),
@@ -290,7 +287,7 @@ Deno.test("GithubClient", async (t) => {
       assertEquals(errorCaught, false);
     });
 
-    await t.step("should throw error when not in PR context", async () => {
+    await t.test("should throw error when not in PR context", async () => {
       const mockOctokit = new MockOctokit();
       const githubClient = asTestable(
         new GithubClient("fake-token", invalidContext),
@@ -304,7 +301,7 @@ Deno.test("GithubClient", async (t) => {
       );
     });
 
-    await t.step("should handle API errors", async () => {
+    await t.test("should handle API errors", async () => {
       const mockOctokit = new MockOctokit();
       const githubClient = asTestable(
         new GithubClient("fake-token", mockContext),

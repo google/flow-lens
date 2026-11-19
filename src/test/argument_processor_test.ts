@@ -14,6 +14,7 @@
  * limitations under the License.
  */
 
+import { test } from "node:test";
 import {
   ArgumentProcessor,
   DiagramTool,
@@ -21,7 +22,7 @@ import {
   Mode,
   type RuntimeConfig,
 } from "../main/argument_processor.ts";
-import { assertEquals, assertThrows } from "@std/assert";
+import { assertEquals, assertThrows } from "./utilities/assert.ts";
 import { getTestConfig } from "./utilities/mock_config.ts";
 
 const INVALID_DIAGRAM_TOOL = "unsupported";
@@ -41,22 +42,21 @@ function setupTest(
   };
 }
 
-Deno.test("ArgumentProcessor", async (t) => {
-  await t.step("should validate when it has the proper configuration", () => {
+test("ArgumentProcessor", async (t) => {
+  await t.test("should validate when it has the proper configuration", () => {
     const { argumentProcessor, config } = setupTest();
     const result = argumentProcessor.getConfig();
     assertEquals(result, config);
   });
 
-  await t.step(
+  await t.test(
     "should throw an exception when the diagram tool is not supported",
     () => {
       assertThrows(
         () => {
           const { argumentProcessor } = setupTest(
-            (
-              config,
-            ) => (config.diagramTool = INVALID_DIAGRAM_TOOL as DiagramTool),
+            (config) =>
+              (config.diagramTool = INVALID_DIAGRAM_TOOL as DiagramTool),
           );
           argumentProcessor.getConfig();
         },
@@ -66,7 +66,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should throw an exception when the mode is not supported",
     () => {
       assertThrows(
@@ -82,7 +82,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should validate when mode is GITHUB_ACTION and outputDirectory/outputFileName are not provided",
     () => {
       const { argumentProcessor, config } = setupTest((config) => {
@@ -98,7 +98,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should validate when mode is MARKDOWN and outputDirectory is provided",
     () => {
       const { argumentProcessor, config } = setupTest((config) => {
@@ -112,7 +112,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should reject markdown mode with non-mermaid diagram tool",
     () => {
       assertThrows(
@@ -130,7 +130,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step("should reject markdown mode without outputDirectory", () => {
+  await t.test("should reject markdown mode without outputDirectory", () => {
     assertThrows(
       () => {
         const { argumentProcessor } = setupTest((config) => {
@@ -145,7 +145,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     );
   });
 
-  await t.step(
+  await t.test(
     "should reject markdown mode with non-existent outputDirectory",
     () => {
       assertThrows(
@@ -163,7 +163,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should throw an exception when outputDirectory is not provided in JSON mode",
     () => {
       assertThrows(
@@ -180,7 +180,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should throw an exception when outputFileName is not provided in JSON mode",
     () => {
       assertThrows(
@@ -197,7 +197,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should throw an exception when the file path is not valid",
     () => {
       assertThrows(
@@ -215,7 +215,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should throw an exception when the output file name is not populated in JSON mode",
     () => {
       assertThrows(
@@ -231,7 +231,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should throw an exception when the output file name is not supported in JSON mode",
     () => {
       assertThrows(
@@ -247,7 +247,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should throw an exception when the output directory is not valid in JSON mode",
     () => {
       assertThrows(
@@ -263,7 +263,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should throw an exception when the output directory is not specified in JSON mode",
     () => {
       assertThrows(
@@ -279,7 +279,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should throw an exception when either the filePath or (gitDiffFromHash and gitDiffToHash) are not specified",
     () => {
       assertThrows(
@@ -296,7 +296,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should throw an exception when either the filePath and gitDiffFromHash and gitDiffToHash are specified",
     () => {
       assertThrows(
@@ -312,7 +312,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should throw an exception when the `gitDiffFromHash` is specified but `gitDiffToHash` is not",
     () => {
       assertThrows(
@@ -328,7 +328,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should throw an exception when the `gitDiffToHash` is specified but `gitDiffFromHash` is not",
     () => {
       assertThrows(
@@ -344,7 +344,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should validate GitHub Action mode with valid configuration",
     () => {
       const validConfig = setupTest((config) => {
@@ -358,7 +358,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should reject GitHub Action mode with invalid diagram tool",
     () => {
       const invalidDiagramTool = setupTest((config) => {
@@ -378,7 +378,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should reject GitHub Action mode with invalid git diff to hash",
     () => {
       const invalidToHash = setupTest((config) => {
@@ -398,7 +398,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should reject GitHub Action mode with invalid git diff from hash",
     () => {
       const invalidFromHash = setupTest((config) => {
@@ -418,7 +418,7 @@ Deno.test("ArgumentProcessor", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should reject GitHub Action mode with multiple invalid configurations",
     () => {
       const multipleInvalid = setupTest((config) => {

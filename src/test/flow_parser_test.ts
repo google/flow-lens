@@ -14,14 +14,16 @@
  * limitations under the License.
  */
 
-import { join } from "@std/path";
+import { test } from "node:test";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import {
   ERROR_MESSAGES,
   FlowParser,
   type ParsedFlow,
 } from "../main/flow_parser.ts";
 import type * as flowTypes from "../main/flow_types.ts";
-import { assert, assertEquals, assertRejects } from "@std/assert";
+import { assert, assertEquals, assertRejects } from "./utilities/assert.ts";
 
 const GOLDENS_PATH = "./src/test/goldens";
 const LOOP_NODE_NAME = "myLoop";
@@ -86,13 +88,13 @@ const NODE_NAMES = {
   actionCall: "myActionCall",
 };
 
-Deno.test("FlowParser", async (t) => {
+test("FlowParser", async (t) => {
   let systemUnderTest: FlowParser;
   let caught: Error | undefined;
   let parsedFlow: ParsedFlow;
 
-  await t.step("should parse valid XML into a flow object", async () => {
-    systemUnderTest = new FlowParser(Deno.readTextFileSync(TEST_FILES.sample));
+  await t.test("should parse valid XML into a flow object", async () => {
+    systemUnderTest = new FlowParser(readFileSync(TEST_FILES.sample, "utf8"));
 
     parsedFlow = await systemUnderTest.generateFlowDefinition();
 
@@ -138,9 +140,9 @@ Deno.test("FlowParser", async (t) => {
     ]);
   });
 
-  await t.step("should handle circular transitions", async () => {
+  await t.test("should handle circular transitions", async () => {
     systemUnderTest = new FlowParser(
-      Deno.readTextFileSync(TEST_FILES.circularTransition),
+      readFileSync(TEST_FILES.circularTransition, "utf8"),
     );
 
     parsedFlow = await systemUnderTest.generateFlowDefinition();
@@ -163,11 +165,11 @@ Deno.test("FlowParser", async (t) => {
     ]);
   });
 
-  await t.step(
+  await t.test(
     "should ensure multiple node definitions are represented as arrays",
     async () => {
       systemUnderTest = new FlowParser(
-        Deno.readTextFileSync(TEST_FILES.multipleElements),
+        readFileSync(TEST_FILES.multipleElements, "utf8"),
       );
 
       parsedFlow = await systemUnderTest.generateFlowDefinition();
@@ -246,11 +248,11 @@ Deno.test("FlowParser", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should ensure single node definitions are represented as arrays",
     async () => {
       systemUnderTest = new FlowParser(
-        Deno.readTextFileSync(TEST_FILES.singleElements),
+        readFileSync(TEST_FILES.singleElements, "utf8"),
       );
 
       parsedFlow = await systemUnderTest.generateFlowDefinition();
@@ -328,10 +330,8 @@ Deno.test("FlowParser", async (t) => {
     },
   );
 
-  await t.step("should properly identify rollbacks", async () => {
-    systemUnderTest = new FlowParser(
-      Deno.readTextFileSync(TEST_FILES.rollback),
-    );
+  await t.test("should properly identify rollbacks", async () => {
+    systemUnderTest = new FlowParser(readFileSync(TEST_FILES.rollback, "utf8"));
 
     parsedFlow = await systemUnderTest.generateFlowDefinition();
 
@@ -376,7 +376,7 @@ Deno.test("FlowParser", async (t) => {
     ]);
   });
 
-  await t.step("should throw an error when the XML is invalid", async () => {
+  await t.test("should throw an error when the XML is invalid", async () => {
     systemUnderTest = new FlowParser("invalid XML");
 
     try {
@@ -389,11 +389,11 @@ Deno.test("FlowParser", async (t) => {
     assert(caught?.message?.includes("Non-whitespace before first tag"));
   });
 
-  await t.step(
+  await t.test(
     "should throw an error when the XML is missing a start node",
     async () => {
       systemUnderTest = new FlowParser(
-        Deno.readTextFileSync(TEST_FILES.noStartNode),
+        readFileSync(TEST_FILES.noStartNode, "utf8"),
       );
 
       await assertRejects(
@@ -404,11 +404,11 @@ Deno.test("FlowParser", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should throw an error when the XML contains an invalid transition",
     async () => {
       systemUnderTest = new FlowParser(
-        Deno.readTextFileSync(TEST_FILES.missingTransitionNode),
+        readFileSync(TEST_FILES.missingTransitionNode, "utf8"),
       );
 
       await assertRejects(
@@ -419,11 +419,11 @@ Deno.test("FlowParser", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should ensure flow start filters are always treated as arrays",
     async () => {
       systemUnderTest = new FlowParser(
-        Deno.readTextFileSync(TEST_FILES.singleFilter),
+        readFileSync(TEST_FILES.singleFilter, "utf8"),
       );
 
       parsedFlow = await systemUnderTest.generateFlowDefinition();
@@ -438,11 +438,11 @@ Deno.test("FlowParser", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should ensure flow start scheduled paths are always treated as arrays",
     async () => {
       systemUnderTest = new FlowParser(
-        Deno.readTextFileSync(TEST_FILES.singleScheduledPath),
+        readFileSync(TEST_FILES.singleScheduledPath, "utf8"),
       );
 
       parsedFlow = await systemUnderTest.generateFlowDefinition();
@@ -457,11 +457,11 @@ Deno.test("FlowParser", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should ensure flow start capability types are always treated as arrays",
     async () => {
       systemUnderTest = new FlowParser(
-        Deno.readTextFileSync(TEST_FILES.singleCapability),
+        readFileSync(TEST_FILES.singleCapability, "utf8"),
       );
 
       parsedFlow = await systemUnderTest.generateFlowDefinition();
@@ -477,11 +477,11 @@ Deno.test("FlowParser", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should ensure flow start with multiple filters, scheduled paths, and capabilities are handled correctly",
     async () => {
       systemUnderTest = new FlowParser(
-        Deno.readTextFileSync(TEST_FILES.multipleStartElements),
+        readFileSync(TEST_FILES.multipleStartElements, "utf8"),
       );
 
       parsedFlow = await systemUnderTest.generateFlowDefinition();
@@ -525,11 +525,11 @@ Deno.test("FlowParser", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should handle flow start with no filters, scheduled paths, or capabilities gracefully",
     async () => {
       systemUnderTest = new FlowParser(
-        Deno.readTextFileSync(TEST_FILES.noStartElements),
+        readFileSync(TEST_FILES.noStartElements, "utf8"),
       );
 
       parsedFlow = await systemUnderTest.generateFlowDefinition();
@@ -542,9 +542,9 @@ Deno.test("FlowParser", async (t) => {
     },
   );
 
-  await t.step("should handle single async path correctly", async () => {
+  await t.test("should handle single async path correctly", async () => {
     systemUnderTest = new FlowParser(
-      Deno.readTextFileSync(TEST_FILES.asyncPathTest),
+      readFileSync(TEST_FILES.asyncPathTest, "utf8"),
     );
 
     parsedFlow = await systemUnderTest.generateFlowDefinition();
@@ -569,9 +569,9 @@ Deno.test("FlowParser", async (t) => {
     });
   });
 
-  await t.step("should handle multiple async paths correctly", async () => {
+  await t.test("should handle multiple async paths correctly", async () => {
     systemUnderTest = new FlowParser(
-      Deno.readTextFileSync(TEST_FILES.multipleAsyncPaths),
+      readFileSync(TEST_FILES.multipleAsyncPaths, "utf8"),
     );
 
     parsedFlow = await systemUnderTest.generateFlowDefinition();
@@ -604,11 +604,11 @@ Deno.test("FlowParser", async (t) => {
     });
   });
 
-  await t.step(
+  await t.test(
     "should not label non-async scheduled paths as asynchronous",
     async () => {
       systemUnderTest = new FlowParser(
-        Deno.readTextFileSync(TEST_FILES.nonAsyncScheduledPath),
+        readFileSync(TEST_FILES.nonAsyncScheduledPath, "utf8"),
       );
 
       parsedFlow = await systemUnderTest.generateFlowDefinition();
@@ -634,11 +634,11 @@ Deno.test("FlowParser", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should include fault connectors for recordCreates nodes without inputReference",
     async () => {
       systemUnderTest = new FlowParser(
-        Deno.readTextFileSync(TEST_FILES.recordCreateWithoutInputReference),
+        readFileSync(TEST_FILES.recordCreateWithoutInputReference, "utf8"),
       );
 
       parsedFlow = await systemUnderTest.generateFlowDefinition();
@@ -695,12 +695,10 @@ Deno.test("FlowParser", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should still work correctly for recordCreates nodes with inputReference (backward compatibility)",
     async () => {
-      systemUnderTest = new FlowParser(
-        Deno.readTextFileSync(TEST_FILES.sample),
-      );
+      systemUnderTest = new FlowParser(readFileSync(TEST_FILES.sample, "utf8"));
 
       parsedFlow = await systemUnderTest.generateFlowDefinition();
 
@@ -729,11 +727,11 @@ Deno.test("FlowParser", async (t) => {
     },
   );
 
-  await t.step(
+  await t.test(
     "should correctly distinguish recordCreates from recordUpdates",
     async () => {
       systemUnderTest = new FlowParser(
-        Deno.readTextFileSync(TEST_FILES.recordCreateVsRecordUpdate),
+        readFileSync(TEST_FILES.recordCreateVsRecordUpdate, "utf8"),
       );
       parsedFlow = await systemUnderTest.generateFlowDefinition();
 

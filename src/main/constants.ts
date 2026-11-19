@@ -14,4 +14,4 @@
  * limitations under the License.
  */
 
-export const EOL = Deno.build.os === "windows" ? "\r\n" : "\n";
+export { EOL } from "node:os";

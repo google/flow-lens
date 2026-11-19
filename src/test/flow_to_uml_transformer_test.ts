@@ -14,13 +14,15 @@
  * limitations under the License.
  */
 
+import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import {
   assert,
   assertEquals,
   assertExists,
   assertStringIncludes,
-} from "@std/assert";
-import { Configuration, DiagramTool } from "../main/argument_processor.ts";
+} from "./utilities/assert.ts";
+import { DiagramTool } from "../main/argument_processor.ts";
 import { getTestConfig } from "./utilities/mock_config.ts";
 import { FlowFileChangeDetector } from "../main/flow_file_change_detector.ts";
 import {
@@ -31,14 +33,12 @@ import {
 import { UmlGeneratorContext } from "../main/uml_generator_context.ts";
 import { ERROR_MESSAGES as XML_READER_ERROR_MESSAGES } from "../main/xml_reader.ts";
 
-type TestableFlowFileChangeDetector =
-  & Omit<
-    FlowFileChangeDetector,
-    "executeGitCommand"
-  >
-  & {
-    executeGitCommand: (args: string[]) => Uint8Array;
-  };
+type TestableFlowFileChangeDetector = Omit<
+  FlowFileChangeDetector,
+  "executeGitCommand"
+> & {
+  executeGitCommand: (args: string[]) => Uint8Array;
+};
 
 function asTestable(
   detector: FlowFileChangeDetector,
@@ -51,11 +51,11 @@ const PLANT_UML_SIGNATURE = "skinparam State";
 const GENERATOR_CONTEXT = new UmlGeneratorContext(DiagramTool.PLANTUML);
 
 function createMockedDetector(): FlowFileChangeDetector {
-  const detector = new FlowFileChangeDetector();
+  const detector = new FlowFileChangeDetector(getTestConfig());
   const testableDetector = asTestable(detector);
   testableDetector.executeGitCommand = () => {
     return new TextEncoder().encode(
-      Deno.readTextFileSync(SAMPLE_FLOW_FILE_PATH),
+      readFileSync(SAMPLE_FLOW_FILE_PATH, "utf8"),
     );
   };
   return detector;
@@ -65,15 +65,13 @@ let transformer: FlowToUmlTransformer | undefined;
 let result: Map<string, FlowDifference> | undefined;
 const changeDetector = createMockedDetector();
 
-Deno.test("FlowToUmlTransformer", async (t) => {
-  await t.step("should transform a flow file to a UML diagram", async () => {
-    const mockConfig = getTestConfig();
-    const originalGetInstance = Configuration.getInstance;
-    Configuration.getInstance = () => mockConfig;
+test("FlowToUmlTransformer", async (t) => {
+  await t.test("should transform a flow file to a UML diagram", async () => {
     transformer = new FlowToUmlTransformer(
       [SAMPLE_FLOW_FILE_PATH],
       GENERATOR_CONTEXT,
       changeDetector,
+      getTestConfig(),
     );
 
     result = await transformer.transformToUmlDiagrams();
@@ -92,18 +90,14 @@ Deno.test("FlowToUmlTransformer", async (t) => {
       PLANT_UML_SIGNATURE,
       "newUml should contain PLANT_UML_SIGNATURE",
     );
-
-    Configuration.getInstance = originalGetInstance; // Restore the original getInstance function
   });
 
-  await t.step(
+  await t.test(
     "should log to std error if an error occurs in the pipeline",
     async () => {
       const config = getTestConfig();
       config.gitDiffFromHash = undefined;
       config.gitDiffToHash = undefined;
-      const originalGetInstance = Configuration.getInstance;
-      Configuration.getInstance = () => config;
 
       const fakeFilePath = "fake-file-path";
       let consoleErrorCall: string | undefined;
@@ -116,6 +110,7 @@ Deno.test("FlowToUmlTransformer", async (t) => {
         [fakeFilePath],
         GENERATOR_CONTEXT,
         changeDetector,
+        config,
       );
 
       result = await transformer.transformToUmlDiagrams();
@@ -133,7 +128,6 @@ Deno.test("FlowToUmlTransformer", async (t) => {
         "console.error call should have the expected message",
       );
 
-      Configuration.getInstance = originalGetInstance; // Restore the original getInstance function
       console.error = originalConsoleError; // Restore the original console.error
     },
   );

@@ -19,7 +19,8 @@
  * changed in a git repo.
  */
 
-import { Configuration } from "./argument_processor.ts";
+import { execFileSync } from "node:child_process";
+import type { RuntimeConfig } from "./argument_processor.ts";
 import { EOL } from "./constants.ts";
 
 const ADDED = "A";
@@ -46,6 +47,8 @@ export const ERROR_MESSAGES = {
  * repo.
  */
 export class FlowFileChangeDetector {
+  constructor(private readonly config: RuntimeConfig) {}
+
   getFlowFiles(): string[] {
     this.validateGitIsInstalled();
     this.validateInCurrentGitRepo();
@@ -59,8 +62,8 @@ export class FlowFileChangeDetector {
       fileContent = this.executeGetFileContentCommand(
         filePath,
         fromOrTo === "old"
-          ? (Configuration.getInstance().gitDiffFromHash as string)
-          : (Configuration.getInstance().gitDiffToHash as string),
+          ? (this.config.gitDiffFromHash as string)
+          : (this.config.gitDiffToHash as string),
       );
     } catch (error: unknown) {
       throw new Error(
@@ -116,8 +119,8 @@ export class FlowFileChangeDetector {
       "diff",
       `--diff-filter=${SUPPORTED_DIFF_TYPES}`,
       "--name-only",
-      Configuration.getInstance().gitDiffFromHash!,
-      Configuration.getInstance().gitDiffToHash!,
+      this.config.gitDiffFromHash!,
+      this.config.gitDiffToHash!,
     ]);
   }
 
@@ -136,8 +139,10 @@ export class FlowFileChangeDetector {
    * @returns The command output as Uint8Array
    */
   private executeGitCommand(args: string[]): Uint8Array {
-    const repo = Configuration.getInstance().gitRepo;
+    const repo = this.config.gitRepo;
     const commandArgs = repo ? ["-C", repo, ...args] : args;
-    return new Deno.Command("git", { args: commandArgs }).outputSync().stdout;
+    return execFileSync("git", commandArgs, {
+      stdio: ["ignore", "pipe", "pipe"],
+    });
   }
 }

@@ -14,7 +14,8 @@
  * limitations under the License.
  */
 
-import { assertStringIncludes } from "@std/assert";
+import { test } from "node:test";
+import { assertStringIncludes } from "./utilities/assert.ts";
 import { DiagramTool } from "../main/argument_processor.ts";
 import type { ParsedFlow } from "../main/flow_parser.ts";
 import { UmlGeneratorContext } from "../main/uml_generator_context.ts";
@@ -22,14 +23,14 @@ import { UmlGeneratorContext } from "../main/uml_generator_context.ts";
 const PLANT_UML_SIGNATURE = "skinparam State";
 const parsedFlow: ParsedFlow = { label: "test" };
 
-Deno.test("UmlGeneratorContext", async (t) => {
-  await t.step("should generate diagram using PlantUML", () => {
+test("UmlGeneratorContext", async (t) => {
+  await t.test("should generate diagram using PlantUML", () => {
     const generatorContext = new UmlGeneratorContext(DiagramTool.PLANTUML);
     const diagram = generatorContext.generateDiagram(parsedFlow);
     assertStringIncludes(diagram, PLANT_UML_SIGNATURE);
   });
 
-  await t.step(
+  await t.test(
     "should default to using PlantUML when an unknown tool is specified",
     () => {
       const generatorContext = new UmlGeneratorContext("fooBar" as DiagramTool);
