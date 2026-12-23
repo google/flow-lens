@@ -93,6 +93,33 @@ Deno.test("GraphVizGenerator", async (t) => {
     assertStringIncludes(result, 'node [shape=box, style="filled, rounded"]');
   });
 
+  await t.step("should quote the DOT title separately", () => {
+    const header = systemUnderTest.getHeader('Account & Contact "Sync"');
+    assertStringIncludes(header, 'title = "Account & Contact \\"Sync\\"";');
+    assertStringIncludes(header, "label=<<B>Account &amp; Contact 'Sync'</B>>");
+  });
+
+  await t.step("should escape each line of inner node content", () => {
+    const assignment = systemUnderTest.toUmlString({
+      id: "Set_Name",
+      label: "Set Name",
+      type: "Assignment",
+      icon: UmlIcon.ASSIGNMENT,
+      color: UmlSkinColor.ORANGE,
+      innerNodes: [{
+        id: "values",
+        label: "Values",
+        type: "Assignment",
+        content: ["varName = Tom & Jerry <VIP>", "total > 0"],
+      }],
+    });
+    assertStringIncludes(
+      assignment,
+      '<BR ALIGN="LEFT"/>varName = Tom &amp; Jerry &lt;VIP&gt;' +
+        '<BR ALIGN="LEFT"/>total &gt; 0',
+    );
+  });
+
   await t.step("should generate apex plugin call node", () => {
     const node: DiagramNode = {
       id: "myApexPluginCall",

@@ -119,7 +119,7 @@ export class GraphVizGenerator extends UmlGenerator {
   getHeader(label: string): string {
     return `digraph {
 label=<<B>${getLabel(label)}</B>>
-title = "${label}";
+title = ${JSON.stringify(label)};
 labelloc = "t";
 node [shape=box, style="filled, rounded"]`;
   }
@@ -218,7 +218,7 @@ function getInnerNodeBody(
     )
   } BORDER="1" COLOR="${color}" ALIGN="LEFT" CELLPADDING="6">
       <B>${formattedLabel}</B>
-      ${content.map((content) => `<BR ALIGN="LEFT"/>${content}`).join("")}
+      ${content.map((line) => `<BR ALIGN="LEFT"/>${getLabel(line)}`).join("")}
     </TD>
   </TR>`;
 }
