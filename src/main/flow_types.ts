@@ -562,9 +562,10 @@ export interface FlowRecordCreate extends FlowNode {
 export interface FlowRecordDelete extends FlowNode {
   connector?: FlowConnector;
   faultConnector?: FlowConnector;
+  filterLogic?: string;
   filters?: FlowRecordFilter[];
-  inputReference: string;
-  object: string;
+  inputReference?: string;
+  object?: string;
 }
 
 export interface FlowRecordLookup extends FlowNode {
