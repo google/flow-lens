@@ -15,7 +15,11 @@
  */
 
 import { assertEquals } from "@std/assert";
-import type { ParsedFlow, Transition } from "../main/flow_parser.ts";
+import {
+  FlowParser,
+  type ParsedFlow,
+  type Transition,
+} from "../main/flow_parser.ts";
 import * as flowTypes from "../main/flow_types.ts";
 import { type DiagramNode, UmlGenerator } from "../main/uml_generator.ts";
 import { generateMockFlow, NODE_NAMES } from "./utilities/mock_flow.ts";
@@ -48,7 +52,10 @@ const UML_REPRESENTATIONS = {
   Step: 3. step3
 `,
   recordCreate: (name: string) => `state Record Create ${name}`,
-  recordDelete: (name: string) => `state Record Delete ${name}`,
+  recordDelete: (name: string) =>
+    `state Record Delete ${name}
+  sObject: Account
+  Filter Logic: None`,
   recordLookup: (name: string) =>
     `state Record Lookup ${name}
   sObject: Account
@@ -868,4 +875,53 @@ Deno.test("UmlGenerator", async (t) => {
       "Should not contain flow start node when undefined",
     );
   });
+});
+
+Deno.test("Record Delete details from flow XML", async () => {
+  const flow = await new FlowParser(`<Flow>
+    <label>Cleanup</label>
+    <start><connector><targetReference>DeleteAccounts</targetReference></connector></start>
+    <recordDeletes>
+      <name>DeleteAccounts</name><label>Delete Accounts</label>
+      <object>Account</object><filterLogic>and</filterLogic>
+      <filters><field>Name</field><operator>EqualTo</operator>
+        <value><stringValue>Old</stringValue></value></filters>
+    </recordDeletes>
+    <recordDeletes>
+      <name>DeleteSelected</name><label>Delete Selected</label>
+      <inputReference>selectedContacts</inputReference>
+    </recordDeletes>
+    <recordDeletes>
+      <name>DeleteBoth</name><label>Delete Both</label>
+      <object>Contact</object><inputReference>oldContacts</inputReference>
+    </recordDeletes>
+    <recordDeletes>
+      <name>DeleteEmpty</name><label>Delete Empty</label>
+    </recordDeletes>
+  </Flow>`).generateFlowDefinition();
+  const uml = new ConcreteUmlGenerator(flow).generateUml();
+  assertEquals(
+    uml.includes(`state Record Delete DeleteAccounts
+  sObject: Account
+  Filter Logic: and
+  1. Name EqualTo Old`),
+    true,
+  );
+  assertEquals(
+    uml.includes(`state Record Delete DeleteSelected
+  Input Reference: selectedContacts`),
+    true,
+  );
+  assertEquals(
+    uml.includes(`state Record Delete DeleteBoth
+  sObject: Contact
+  Filter Logic: None
+  Input Reference: oldContacts`),
+    true,
+  );
+  assertEquals(uml.includes("sObject: undefined"), false);
+  assertEquals(
+    uml.includes("state Record Delete DeleteEmpty" + EOL + "  "),
+    false,
+  );
 });

@@ -154,6 +154,9 @@ export class FlowParser {
     setOrchestratedStageSteps(this.beingParsed.orchestratedStages);
     this.beingParsed.recordCreates = ensureArray(flow.recordCreates);
     this.beingParsed.recordDeletes = ensureArray(flow.recordDeletes);
+    this.beingParsed.recordDeletes?.forEach((node) => {
+      node.filters = ensureArray(node.filters);
+    });
     this.beingParsed.recordLookups = ensureArray(flow.recordLookups);
     setRecordLookups(this.beingParsed.recordLookups);
     this.beingParsed.recordRollbacks = ensureArray(flow.recordRollbacks);

@@ -440,6 +440,24 @@ export abstract class UmlGenerator {
   }
 
   private getFlowRecordDelete(node: flowTypes.FlowRecordDelete): string {
+    const innerNodes: InnerNode[] = [];
+    if (node.object || node.filters?.length || node.filterLogic) {
+      innerNodes.push({
+        id: `${node.name}__DeleteDetails`,
+        type: node.object ? `sObject: ${node.object}` : "Filter Criteria",
+        label: "",
+        content: this.getFilterCriteria(node),
+      });
+    }
+    if (node.inputReference) {
+      innerNodes.push({
+        id: `${node.name}__DeleteReference`,
+        type: "Input Reference",
+        label: node.inputReference,
+        content: [],
+      });
+    }
+
     return this.toUmlString({
       id: node.name,
       label: node.label,
@@ -447,6 +465,7 @@ export abstract class UmlGenerator {
       type: "Record Delete",
       color: SkinColor.PINK,
       icon: Icon.DELETE,
+      innerNodes,
     });
   }
 
@@ -494,7 +513,9 @@ export abstract class UmlGenerator {
     return result;
   }
 
-  private getFilterCriteria(node: flowTypes.FlowRecordLookup): string[] {
+  private getFilterCriteria(
+    node: flowTypes.FlowRecordLookup | flowTypes.FlowRecordDelete,
+  ): string[] {
     const result: string[] = [
       `Filter Logic: ${node.filterLogic ? node.filterLogic : "None"}`,
     ];
