@@ -14,8 +14,12 @@
  * limitations under the License.
  */
 
-import { assertEquals } from "@std/assert";
-import type { ParsedFlow, Transition } from "../main/flow_parser.ts";
+import { assertEquals, assertStringIncludes } from "@std/assert";
+import {
+  FlowParser,
+  type ParsedFlow,
+  type Transition,
+} from "../main/flow_parser.ts";
 import * as flowTypes from "../main/flow_types.ts";
 import { type DiagramNode, UmlGenerator } from "../main/uml_generator.ts";
 import { generateMockFlow, NODE_NAMES } from "./utilities/mock_flow.ts";
@@ -47,7 +51,10 @@ const UML_REPRESENTATIONS = {
 
   Step: 3. step3
 `,
-  recordCreate: (name: string) => `state Record Create ${name}`,
+  recordCreate: (name: string) =>
+    `state Record Create ${name}
+  sObject: Account
+  Store Output Automatically: false`,
   recordDelete: (name: string) => `state Record Delete ${name}`,
   recordLookup: (name: string) =>
     `state Record Lookup ${name}
@@ -868,4 +875,45 @@ Deno.test("UmlGenerator", async (t) => {
       "Should not contain flow start node when undefined",
     );
   });
+});
+
+Deno.test("Record Create details include the assigned fields and output settings", async () => {
+  const xml = await Deno.readTextFile(
+    "./src/test/goldens/record_create_without_input_reference.flow-meta.xml",
+  );
+  const flow = await new FlowParser(xml).generateFlowDefinition();
+  const uml = new ConcreteUmlGenerator(flow).generateUml();
+  assertStringIncludes(uml, "sObject: Property__c");
+  assertStringIncludes(uml, "Fields: Name, Status__c");
+  assertStringIncludes(uml, "Store Output Automatically: true");
+
+  const single = xml.replace(
+    /<inputAssignments>[\s\S]*?<\/inputAssignments>/,
+    "",
+  ).replace(
+    "<storeOutputAutomatically>true</storeOutputAutomatically>",
+    "<assignRecordIdToReference>propertyId</assignRecordIdToReference>",
+  );
+  const parsed = await new FlowParser(single).generateFlowDefinition();
+  const result = new ConcreteUmlGenerator(parsed).generateUml();
+  assertStringIncludes(result, "Fields: Status__c");
+  assertStringIncludes(result, "Record ID: propertyId");
+  assertStringIncludes(result, "Store Output Automatically: false");
+});
+
+Deno.test("Record Create from a reference omits absent object and fields", async () => {
+  const xml = `<Flow>
+    <label>Reference flow</label>
+    <start><connector><targetReference>create</targetReference></connector></start>
+    <recordCreates><name>create</name><label>Create</label>
+      <inputReference>newContact</inputReference>
+      <storeOutputAutomatically>false</storeOutputAutomatically>
+    </recordCreates>
+  </Flow>`;
+  const flow = await new FlowParser(xml).generateFlowDefinition();
+  const result = new ConcreteUmlGenerator(flow).generateUml();
+  assertStringIncludes(result, "Input: newContact");
+  assertStringIncludes(result, "Store Output Automatically: false");
+  assertEquals(result.includes("sObject: undefined"), false);
+  assertEquals(result.includes("Fields:"), false);
 });

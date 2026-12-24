@@ -153,6 +153,9 @@ export class FlowParser {
     this.beingParsed.orchestratedStages = ensureArray(flow.orchestratedStages);
     setOrchestratedStageSteps(this.beingParsed.orchestratedStages);
     this.beingParsed.recordCreates = ensureArray(flow.recordCreates);
+    for (const create of this.beingParsed.recordCreates ?? []) {
+      create.inputAssignments = ensureArray(create.inputAssignments) ?? [];
+    }
     this.beingParsed.recordDeletes = ensureArray(flow.recordDeletes);
     this.beingParsed.recordLookups = ensureArray(flow.recordLookups);
     setRecordLookups(this.beingParsed.recordLookups);

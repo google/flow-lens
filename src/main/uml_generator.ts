@@ -429,6 +429,18 @@ export abstract class UmlGenerator {
   }
 
   private getFlowRecordCreate(node: flowTypes.FlowRecordCreate): string {
+    const content: string[] = [];
+    if (node.inputReference) content.push(`Input: ${node.inputReference}`);
+    if (node.inputAssignments?.length) {
+      const fields = node.inputAssignments.map(({ field }) => field);
+      content.push(`Fields: ${fields.join(", ")}`);
+    }
+    content.push(
+      `Store Output Automatically: ${node.storeOutputAutomatically ?? false}`,
+    );
+    if (node.assignRecordIdToReference) {
+      content.push(`Record ID: ${node.assignRecordIdToReference}`);
+    }
     return this.toUmlString({
       id: node.name,
       label: node.label,
@@ -436,6 +448,12 @@ export abstract class UmlGenerator {
       type: "Record Create",
       color: SkinColor.PINK,
       icon: Icon.CREATE_RECORD,
+      innerNodes: [{
+        id: `${node.name}__CreateDetails`,
+        type: node.object ? `sObject: ${node.object}` : "Record Details",
+        label: "",
+        content,
+      }],
     });
   }
 
